@@ -551,8 +551,12 @@ base class Node implements SceneGraph {
   /// final bytes = await rootBundle.load('assets/dash.glb');
   /// final node = await Node.fromGlbBytes(bytes.buffer.asUint8List());
   /// ```
-  static Future<Node> fromGlbBytes(Uint8List bytes) {
-    return importGlb(bytes);
+  /// [resolveUri] (optional) resolves EXTERNAL image URIs the GLB's materials
+  /// reference by relative path (a `.glb` need not embed its textures). Without
+  /// it, such images fall back to placeholders.
+  static Future<Node> fromGlbBytes(Uint8List bytes,
+      {GltfResourceResolver? resolveUri}) {
+    return importGlb(bytes, resolveUri: resolveUri);
   }
 
   /// Convenience wrapper for [fromGlbBytes] that loads from the asset bundle.

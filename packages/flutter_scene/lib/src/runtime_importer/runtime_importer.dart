@@ -30,16 +30,21 @@ export 'gltf_resources.dart' show GltfResourceResolver;
 /// Returns a synthesized root node whose children are the root nodes of the
 /// GLB's default scene. Each scene node is created and wired up to match the
 /// glTF node hierarchy.
-Future<Node> importGlb(Uint8List bytes) async {
+// [resolveUri] (optional) resolves EXTERNAL image URIs referenced by the GLB's
+// materials (a .glb may reference textures by relative path rather than
+// embedding them). The geometry buffer still comes from the embedded BIN chunk;
+// the resolver only supplies image bytes. `data:` URIs are decoded internally.
+Future<Node> importGlb(Uint8List bytes,
+    {GltfResourceResolver? resolveUri}) async {
   final container = parseGlb(bytes);
   final doc = parseGltfJson(container.json);
   final bufferData = await _resolveBufferData(
     doc,
     glbBinaryChunk: container.binaryChunk,
-    resolveUri: null,
+    resolveUri: resolveUri,
   );
   final packed = await _packPrimitives(doc, bufferData);
-  return _buildScene(doc, bufferData, packed, null);
+  return _buildScene(doc, bufferData, packed, resolveUri);
 }
 
 /// Parse a multi-file glTF document into a [Node] tree.
