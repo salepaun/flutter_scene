@@ -49,9 +49,15 @@ base class Mesh {
   /// the new primitives are independent slots, so reassigning a clone's
   /// `primitive.material` does not affect the original or sibling clones.
   /// Used by [Node.clone] so model instances can be reskinned per instance.
+  ///
+  /// Geometry is shared via [Geometry.cloneForInstance], which returns the same
+  /// instance for stateless geometry but a per-instance copy for
+  /// [SkinnedGeometry] (sharing GPU buffers, owning its own joints texture) so
+  /// cloned skinned nodes can be posed independently in the color pass.
   Mesh clone() => Mesh.primitives(
     primitives: [
-      for (final p in primitives) MeshPrimitive(p.geometry, p.material),
+      for (final p in primitives)
+        MeshPrimitive(p.geometry.cloneForInstance(), p.material),
     ],
   );
 

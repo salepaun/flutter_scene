@@ -162,6 +162,44 @@ abstract class Geometry {
   >
   _customAttributes = {};
 
+  /// Returns a geometry safe to attach to an independently-animated clone of a
+  /// node (see [Node.clone] / [Mesh.clone]). Most geometry carries no
+  /// per-instance render state and is shared, so this returns `this`.
+  /// [SkinnedGeometry] overrides it to hand back a copy that shares the
+  /// immutable GPU buffers but owns its own per-frame joints texture — without
+  /// this, N cloned skinned meshes share one geometry's single joints-texture
+  /// slot and clobber each other, so all but the last-drawn clone render with
+  /// the wrong joints (invisible/collapsed) in the color pass.
+  @internal
+  Geometry cloneForInstance() => this;
+
+  /// Copies [other]'s immutable render state (uploaded buffer views, shader,
+  /// bounds, custom attributes) into this geometry by reference — used by
+  /// [cloneForInstance] to make an instance that shares GPU resources. Per-
+  /// instance/per-frame state (e.g. the joints texture) is intentionally NOT
+  /// copied. The shared buffers are treated as immutable after upload.
+  @internal
+  void copyRenderStateFrom(Geometry other) {
+    _vertexStreams = other._vertexStreams;
+    _vertexCount = other._vertexCount;
+    _indices = other._indices;
+    _indexType = other._indexType;
+    _indexCount = other._indexCount;
+    _cpuVertices = other._cpuVertices;
+    _cpuIndices = other._cpuIndices;
+    _cpuPositions = other._cpuPositions;
+    _cpuTexCoords = other._cpuTexCoords;
+    _cpuNormals = other._cpuNormals;
+    _cpuColors = other._cpuColors;
+    _vertexShader = other._vertexShader;
+    _vertexShaderName = other._vertexShaderName;
+    primitiveType = other.primitiveType;
+    _localBounds = other._localBounds;
+    _localBoundingSphere = other._localBoundingSphere;
+    _localBoundsVersion = other._localBoundsVersion;
+    _customAttributes.addAll(other._customAttributes);
+  }
+
   /// The number of vertex buffer streams this geometry binds: the built-in
   /// streams (one interleaved, or several de-interleaved) plus any custom
   /// attribute streams. The color pass binds the instance-rate transform
@@ -933,6 +971,13 @@ class SkinnedGeometry extends Geometry {
     _jointsTexture = texture;
     _jointsTextureWidth = width;
   }
+
+  /// A clone that SHARES the immutable vertex/index buffers + shader but has its
+  /// OWN joints-texture state, so each cloned skinned node can be posed
+  /// independently in the color pass. Without this, [Mesh.clone] would share the
+  /// single [_jointsTexture] slot across clones (see [Geometry.cloneForInstance]).
+  @override
+  Geometry cloneForInstance() => SkinnedGeometry()..copyRenderStateFrom(this);
 
   @override
   void bind(
