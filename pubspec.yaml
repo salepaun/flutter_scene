@@ -4,24 +4,15 @@ publish_to: none
 environment:
   sdk: ^3.10.0
 
+# debut migration: trimmed to only the members debut consumes (the
+# flutter_scene renderer + its `scene` core + codegen). The editor app,
+# editor, MCP, physics/audio integrations (rapier/soloud/fmod/box3d/net), and
+# examples are dropped so their heavy deps + Flutter >=3.47.0 constraints don't
+# bleed into debut's resolution. Re-add upstream members here if needed.
 workspace:
   - packages/scene
   - packages/flutter_scene
   - packages/flutter_scene_codegen
-  - packages/flutter_scene_rapier
-  - packages/flutter_scene_soloud
-  - packages/flutter_scene_fmod
-  - packages/flutter_scene_net
-  - packages/flutter_scene_box3d
-  - packages/flutter_scene_editor_core
-  - packages/flutter_scene_editor
-  - packages/flutter_scene_mcp
-  - examples/flutter_app
-  - examples/flutter_gpu_shim_smoke
-  - examples/smoke_render
-  - examples/stress_bench
-  - examples/editor_example
-  - apps/flutter_scene_editor_app
 
 # The smoke-render app has a data-assets lane (see examples/smoke_render/README.md).
 # User defines are read from the workspace root, so the switch lives here.
