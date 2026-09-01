@@ -40,6 +40,7 @@ export 'gltf_resources.dart' show GltfResourceResolver;
 /// placeholder); without it they print instead.
 Future<Node> importGlb(
   Uint8List bytes, {
+  GltfResourceResolver? resolveUri,
   GltfWarningCallback? onWarning,
 }) async {
   final container = parseGlb(bytes);
@@ -48,7 +49,7 @@ Future<Node> importGlb(
   final normalized = await _normalizeBuffers(
     doc,
     glbBinaryChunk: container.binaryChunk,
-    resolveUri: null,
+    resolveUri: resolveUri,
   );
   final gltf = decodeMeshoptBufferViews(normalized.doc, normalized.bufferData);
   final packed = await _packPrimitives(gltf.doc, gltf.bufferData);
@@ -56,7 +57,7 @@ Future<Node> importGlb(
     gltf.doc,
     gltf.bufferData,
     packed,
-    null,
+    resolveUri,
     onWarning: onWarning,
   );
 }

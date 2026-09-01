@@ -1119,16 +1119,23 @@ base class Node implements SceneGraph {
   /// final bytes = await rootBundle.load('assets/dash.glb');
   /// final node = await Node.fromGlbBytes(bytes.buffer.asUint8List());
   /// ```
+  ///
+  /// [resolveUri] (optional) resolves EXTERNAL resources the GLB references by
+  /// relative URI (image files whose materials point outside the binary
+  /// chunk), percent-decoded — e.g. debut swaps player kit textures in per
+  /// player without repacking the .glb. Self-contained GLBs need it not.
   static Future<Node> fromGlbBytes(
     Uint8List bytes, {
+    GltfResourceResolver? resolveUri,
     GltfWarningCallback? onWarning,
   }) {
-    return importGlb(bytes, onWarning: onWarning);
+    return importGlb(bytes, resolveUri: resolveUri, onWarning: onWarning);
   }
 
   /// Convenience wrapper for [fromGlbBytes] that loads from the asset bundle.
   static Future<Node> fromGlbAsset(
     String assetPath, {
+    GltfResourceResolver? resolveUri,
     GltfWarningCallback? onWarning,
   }) async {
     final byteData = await rootBundle.load(assetPath);
@@ -1137,6 +1144,7 @@ base class Node implements SceneGraph {
         byteData.offsetInBytes,
         byteData.lengthInBytes,
       ),
+      resolveUri: resolveUri,
       onWarning: onWarning,
     );
   }
