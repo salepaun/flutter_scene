@@ -105,6 +105,15 @@ List<String> discoverFmatMaterials(
   return materials;
 }
 
+/// Extra `#include` roots a CONSUMER can pass to [buildMaterials], appended
+/// after flutter_scene's own `shaders/`.
+///
+/// Without this a package can only include the framework's GLSL, so a project
+/// that shares one shader across several renderers has to COPY it into the
+/// `.fmat` -- and a copy of a shader is a second shader that can disagree.
+/// Threading the directory through lets a `.fmat` include the same text a
+/// C++ or web build includes.
+///
 /// The framework GLSL files (in flutter_scene's `shaders/` directory) that a
 /// generated material shader can `#include`. Declared as build dependencies so
 /// editing one retriggers a consumer's material build. Transitive `#include`s
@@ -195,6 +204,7 @@ Future<void> buildMaterials({
   String discoveryRoot = 'assets/',
   MaterialAssetMode assetMode = MaterialAssetMode.generatedTree,
   bool? debugViews,
+  List<Uri> includeDirectories = const <Uri>[],
 }) => _buildMaterials(
   buildInput: buildInput,
   buildOutput: buildOutput,
@@ -203,6 +213,7 @@ Future<void> buildMaterials({
   discoveryRoot: discoveryRoot,
   assetMode: assetMode,
   debugViews: debugViews ?? HookOptions.of(buildInput).debugViews,
+  includeDirectories: includeDirectories,
 );
 
 /// Builds flutter_scene's bundled physical material shaders.
@@ -258,6 +269,7 @@ Future<void> _buildMaterials({
   bool pruneGeneratedTree = true,
   String? fileVariant,
   bool debugViews = false,
+  List<Uri> includeDirectories = const <Uri>[],
 }) async {
   // ignore: deprecated_member_use_from_same_package
   if (assetMode == MaterialAssetMode.legacyOnly) {
@@ -528,7 +540,7 @@ Future<void> _buildMaterials({
       bundleName: bundleName,
       manifest: manifest,
       entryRoot: generatedDir.uri,
-      includeDirectories: [frameworkShaders],
+      includeDirectories: [frameworkShaders, ...includeDirectories],
       // Match the engine bundle's GLES dialect (GLSL ES 3.00); the framework
       // radiance sampling these materials can `#include` uses textureLod,
       // which is not available in 1.00 without an extension.
