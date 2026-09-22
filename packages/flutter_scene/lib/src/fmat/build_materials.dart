@@ -208,6 +208,11 @@ Future<void> buildMaterials({
   String discoveryRoot = 'assets/',
   MaterialAssetMode assetMode = MaterialAssetMode.generatedTree,
   bool? debugViews,
+
+  /// Extra `#include` roots, appended after flutter_scene's own `shaders/`,
+  /// so a `.fmat` can include a shader the project shares with other
+  /// renderers instead of carrying a copy that can drift from it.
+  List<Uri> includeDirectories = const <Uri>[],
 }) => _buildMaterials(
   buildInput: buildInput,
   buildOutput: buildOutput,
@@ -219,6 +224,8 @@ Future<void> buildMaterials({
   compiledOutLightingFeatures: HookOptions.of(
     buildInput,
   ).compiledOutLightingFeatures,
+
+  includeDirectories: includeDirectories,
 );
 
 /// Builds flutter_scene's bundled physical material shaders.
@@ -286,6 +293,7 @@ Future<void> _buildMaterials({
   String? fileVariant,
   bool debugViews = false,
   Set<LightingFeature> compiledOutLightingFeatures = const {},
+  List<Uri> includeDirectories = const <Uri>[],
 }) async {
   // ignore: deprecated_member_use_from_same_package
   if (assetMode == MaterialAssetMode.legacyOnly) {
@@ -576,7 +584,7 @@ Future<void> _buildMaterials({
           bundleName: bundleName,
           manifest: manifest,
           entryRoot: generatedDir.uri,
-          includeDirectories: [frameworkShaders],
+          includeDirectories: [frameworkShaders, ...includeDirectories],
           // Match the engine bundle's GLES dialect (GLSL ES 3.00); the
           // framework radiance sampling these materials can `#include` uses
           // textureLod, which is not available in 1.00 without an extension.
