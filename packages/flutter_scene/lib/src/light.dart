@@ -93,6 +93,39 @@ enum DirectionalShadowFilter {
   bilinearPcf,
 }
 
+/// Supplies a [DirectionalLight]'s shadow cascades in place of
+/// [DirectionalLight.computeCascades].
+///
+/// Called once per rendered view with the view's [camera], the render
+/// target's [aspectRatio] and the light's world-space travel direction
+/// ([worldDirection], from the light node's transform when it has one).
+/// Returns the cascades near-to-far, at most four; an empty list renders the
+/// view without directional shadows.
+///
+/// For a host whose cascade DECISIONS (splits, fit, texel snapping, depth
+/// reach, how far shadows must reach) come from elsewhere, for example a
+/// shared engine library, while flutter_scene keeps the render pass, the atlas
+/// and the filter. Each [ShadowCascade.lightSpaceMatrix] must map world space
+/// to this backend's clip space (depth 0..1) and is used both to render the
+/// cascade's tile and to sample it. The light's other shadow fields keep their
+/// meaning and units: [DirectionalLight.shadowMapResolution] is the tile size,
+/// [DirectionalLight.shadowDepthBias] is converted to clip depth as
+/// `bias / (7 * boxSize)` per cascade, [DirectionalLight.shadowSoftness] and
+/// [DirectionalLight.shadowFadeRange] to tile UV as `value / boxSize`, and
+/// [DirectionalLight.shadowNormalBias] is a world-space offset shared by
+/// every cascade. [DirectionalLight.shadowMaxDistance],
+/// [DirectionalLight.shadowCascadeCount] and the split fields are not read.
+///
+/// A provided cascade set bypasses the static-caster shadow cache, which
+/// rebuilds cascade matrices with its own fit.
+/// {@category Lighting and environment}
+typedef ShadowCascadeProvider =
+    List<ShadowCascade> Function(
+      Camera camera,
+      double aspectRatio,
+      Vector3 worldDirection,
+    );
+
 /// An infinitely-distant light source (e.g. the sun) that illuminates
 /// the whole scene from a single direction.
 ///
@@ -147,6 +180,7 @@ class DirectionalLight {
     this.angularRadius = 0.005,
     this.channelMask = 0xFF,
     this.shadowCasterChannelMask = 0xFF,
+    this.cascadeProvider,
   }) : direction = direction ?? defaultDirection,
        color = color ?? Vector3(1.0, 1.0, 1.0);
 
@@ -339,6 +373,25 @@ class DirectionalLight {
   /// illuminates.
   /// {@category Lighting and environment}
   int shadowCasterChannelMask;
+
+  /// When set, the cascades come from this callback instead of
+  /// [computeCascades]; see [ShadowCascadeProvider] for the contract.
+  ShadowCascadeProvider? cascadeProvider;
+
+  /// The cascades a view renders with: [cascadeProvider]'s when it is set
+  /// (clamped to four), otherwise [computeCascades]'.
+  List<ShadowCascade> resolveCascades(
+    Camera camera,
+    double aspectRatio, [
+    Vector3? worldDirection,
+  ]) {
+    final provider = cascadeProvider;
+    if (provider == null) {
+      return computeCascades(camera, aspectRatio, worldDirection);
+    }
+    final cascades = provider(camera, aspectRatio, worldDirection ?? direction);
+    return cascades.length <= 4 ? cascades : cascades.sublist(0, 4);
+  }
 
   /// Builds the [shadowCascadeCount] shadow cascades that cover
   /// [camera]'s view out to [shadowMaxDistance], for a render target of

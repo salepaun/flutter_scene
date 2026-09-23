@@ -261,6 +261,7 @@ export 'src/light.dart'
         PointLight,
         RectAreaLight,
         ShadowCascade,
+        ShadowCascadeProvider,
         ShadowCasterFaces,
         ShadowCastingMode,
         SpotLight;

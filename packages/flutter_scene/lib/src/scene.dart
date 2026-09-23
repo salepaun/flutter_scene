@@ -3375,7 +3375,7 @@ base class Scene implements SceneGraph {
         combined = combinedViewCamera(cameras, sizes);
         if (combined != null) {
           // The combined projection ignores the aspect ratio, so any will do.
-          cascades = light.computeCascades(
+          cascades = light.resolveCascades(
             combined,
             1.0,
             lighting.lightComponent!.worldDirection,
@@ -4228,7 +4228,7 @@ base class Scene implements SceneGraph {
             sunShadow == DirectionalShadowState.active &&
             projectionValid
         ? groupShared?.cascades ??
-              light.computeCascades(
+              light.resolveCascades(
                 camera,
                 pixelSize.width / pixelSize.height,
                 lightDirection,
@@ -4359,7 +4359,9 @@ base class Scene implements SceneGraph {
       if (cascades.isNotEmpty &&
           hasStaticShadowCasters &&
           light != null &&
-          light.cacheStaticShadows) {
+          light.cacheStaticShadows &&
+          // The cache refits matrices itself; provided cascades are used as is.
+          light.cascadeProvider == null) {
         shadowCachePlan = (_directionalShadowCache ??= DirectionalShadowCache())
             .plan(
               light: light,

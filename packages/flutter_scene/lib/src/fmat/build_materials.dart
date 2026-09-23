@@ -328,6 +328,17 @@ Future<void> _buildMaterials({
     buildOutput.dependencies.addAll(
       discoveryDependencyDirectories(materialRoot, discoveryRoot),
     );
+    // A directory dependency hashes only its DIRECT children, so a material
+    // added under a nested folder (assets/materials/) left the hook cached and
+    // the new material missing from the bundle. Declare every folder under
+    // the root that holds a discovered material as well.
+    final dirs = <String>{
+      for (final path in materialPaths)
+        if (path.contains('/')) path.substring(0, path.lastIndexOf('/') + 1),
+    };
+    for (final dir in dirs) {
+      buildOutput.dependencies.add(materialRoot.resolve(dir));
+    }
   }
   if (materialPaths.isEmpty) {
     return;
@@ -484,6 +495,7 @@ Future<void> _buildMaterials({
       packageRoot: materialRoot,
       materialPaths: materialPaths,
       frameworkShaders: frameworkShaders,
+      includeDirectories: includeDirectories,
     );
     return;
   }
@@ -694,6 +706,7 @@ Future<void> _buildMaterials({
       packageRoot: materialRoot,
       materialPaths: materialPaths,
       frameworkShaders: frameworkShaders,
+      includeDirectories: includeDirectories,
     );
     return;
   }
@@ -716,6 +729,7 @@ Future<void> _buildMaterials({
     packageRoot: materialRoot,
     materialPaths: materialPaths,
     frameworkShaders: frameworkShaders,
+    includeDirectories: includeDirectories,
   );
 }
 
@@ -849,6 +863,7 @@ void _registerOutputs({
   required Uri packageRoot,
   required List<String> materialPaths,
   required Uri frameworkShaders,
+  List<Uri> includeDirectories = const <Uri>[],
 }) {
   final shaderBundleAssetName = fmatDataAssetName(
     bundleName,
@@ -963,4 +978,19 @@ void _registerOutputs({
     _frameworkShaderFiles.map(frameworkShaders.resolve),
   );
   buildOutput.dependencies.addAll(materialCompilerSources());
+  // The consumer's own include roots: a shared .glsl a material includes from
+  // one of them is as much an input as the framework's, and editing it must
+  // rebuild the bundle (it did not, so a Flutter material kept the old text
+  // of a shader every other renderer had moved on from). Direct children
+  // only, like the framework list; transitive includes are the same gap.
+  for (final root in includeDirectories) {
+    final dir = Directory.fromUri(root);
+    if (!dir.existsSync()) continue;
+    buildOutput.dependencies.add(root);
+    for (final file in dir.listSync(followLinks: false).whereType<File>()) {
+      if (file.path.endsWith('.glsl') || file.path.endsWith('.inl')) {
+        buildOutput.dependencies.add(file.uri);
+      }
+    }
+  }
 }
