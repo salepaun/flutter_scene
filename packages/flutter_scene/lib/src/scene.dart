@@ -3294,7 +3294,7 @@ base class Scene implements SceneGraph {
         projection.scaleY > 0.0 &&
         projection.far > projection.near;
     final cascades = light != null && light.castsShadow && projectionValid
-        ? light.computeCascades(
+        ? light.resolveCascades(
             camera,
             pixelSize.width / pixelSize.height,
             lightDirection,
@@ -3407,7 +3407,9 @@ base class Scene implements SceneGraph {
     if (cascades.isNotEmpty &&
         hasStaticShadowCasters &&
         light != null &&
-        light.cacheStaticShadows) {
+        light.cacheStaticShadows &&
+        // The cache refits matrices itself; provided cascades are used as is.
+        light.cascadeProvider == null) {
       shadowCachePlan = (_directionalShadowCache ??= DirectionalShadowCache())
           .plan(
             light: light,
