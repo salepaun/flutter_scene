@@ -4753,7 +4753,7 @@ base class Scene implements SceneGraph {
             sunShadow == DirectionalShadowState.active &&
             projectionValid
         ? groupShared?.cascades ??
-              light.computeCascades(
+              light.resolveCascades(
                 camera,
                 pixelSize.width / pixelSize.height,
                 lightDirection,
@@ -4937,6 +4937,9 @@ base class Scene implements SceneGraph {
       final useShadowCache =
           cascades.isNotEmpty &&
           light != null &&
+          // The cache refits matrices itself; provided cascades are used as
+          // is.
+          light.cascadeProvider == null &&
           (onDemandShadows ||
               (hasStaticShadowCasters && light.cacheStaticShadows));
       if (useShadowCache) {

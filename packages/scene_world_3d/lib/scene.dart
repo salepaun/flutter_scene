@@ -240,6 +240,7 @@ export 'src/light.dart'
         ProjectorLight,
         RectAreaLight,
         ShadowCascade,
+        ShadowCascadeProvider,
         ShadowCasterFaces,
         ShadowCastingMode,
         ShadowRefreshMode,

@@ -498,4 +498,66 @@ void main() {
       );
     }
   });
+
+  group('cascadeProvider', () {
+    final camera = PerspectiveCamera(
+      position: Vector3(0, 12, -45),
+      target: Vector3.zero(),
+    );
+
+    test('without a provider, resolveCascades is computeCascades', () {
+      final light = DirectionalLight(castsShadow: true, shadowCascadeCount: 3);
+      final a = light.resolveCascades(camera, 16 / 9);
+      final b = light.computeCascades(camera, 16 / 9);
+      expect(a.length, b.length);
+      for (var i = 0; i < a.length; i++) {
+        expect(a[i].splitDistance, b[i].splitDistance);
+        expect(a[i].lightSpaceMatrix.storage, b[i].lightSpaceMatrix.storage);
+      }
+    });
+
+    test(
+      'a provider replaces the fit, and gets the view and the direction',
+      () {
+        Camera? seenCamera;
+        double? seenAspect;
+        Vector3? seenDirection;
+        final mine = List.generate(
+          6,
+          (i) => ShadowCascade(
+            lightSpaceMatrix: Matrix4.identity()
+              ..scaleByDouble(1.0 / (i + 1), 1, 1, 1),
+            splitDistance: 10.0 * (i + 1),
+            boxSize: 2.0,
+          ),
+        );
+        final light = DirectionalLight(castsShadow: true)
+          ..cascadeProvider = (c, aspect, dir) {
+            seenCamera = c;
+            seenAspect = aspect;
+            seenDirection = dir;
+            return mine;
+          };
+        final dir = Vector3(-0.4, -0.8, -0.45);
+        final got = light.resolveCascades(camera, 1.5, dir);
+        expect(identical(seenCamera, camera), isTrue);
+        expect(seenAspect, 1.5);
+        expect(seenDirection, dir);
+        // At most four, in the provider's order, untouched.
+        expect(got.length, 4);
+        for (var i = 0; i < 4; i++) {
+          expect(identical(got[i], mine[i]), isTrue);
+        }
+        // A node-less light hands the provider its own direction.
+        light.resolveCascades(camera, 1.5);
+        expect(seenDirection, light.direction);
+      },
+    );
+
+    test('an empty provided set means no shadows', () {
+      final light = DirectionalLight(castsShadow: true)
+        ..cascadeProvider = (c, a, d) => const [];
+      expect(light.resolveCascades(camera, 1.5), isEmpty);
+    });
+  });
 }
