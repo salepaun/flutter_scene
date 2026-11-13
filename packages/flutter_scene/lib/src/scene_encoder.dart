@@ -2732,6 +2732,30 @@ base class SceneEncoder {
     }
   }
 
+  /// Forgets what this encoder believes is bound on its render pass, so the
+  /// next draw binds everything again. Call it after anything else encodes
+  /// on the same pass between this encoder's draws (the skybox, drawn
+  /// between the opaque and translucent phases), or on a new pass.
+  void forgetBindings() {
+    _boundPipeline = null;
+    _boundMaterial = null;
+    _boundMaterialVertex = null;
+    _boundMaterialFaceCull = null;
+    _boundFrameInfoShader = null;
+    _boundFrameInfoDepthBias = double.nan;
+    _boundFrameInfoDepthKey = -1;
+    _boundMaterialFade = double.nan;
+    _boundMaterialLightOffset = -1;
+    _boundMaterialLightCount = -1;
+    _boundMaterialLightChannelMask = -1;
+    _boundMaterialModelScaleX = double.nan;
+    _boundMaterialModelScaleY = double.nan;
+    _boundMaterialModelScaleZ = double.nan;
+    _boundWindingOrder = null;
+    _boundPrimitiveType = null;
+    EngineLightingUniforms.invalidateBindMemo();
+  }
+
   void _flushTranslucentThrough(int end, {gpu.RenderPass? translucentPass}) {
     _prepareTranslucent();
     if (_translucentCursor >= _translucentRecords.length) return;
@@ -2739,22 +2763,7 @@ base class SceneEncoder {
 
     if (translucentPass != null) {
       _renderPass = translucentPass;
-      _boundPipeline = null;
-      _boundMaterial = null;
-      _boundMaterialVertex = null;
-      _boundFrameInfoShader = null;
-      _boundFrameInfoDepthBias = double.nan;
-      _boundFrameInfoDepthKey = -1;
-      _boundMaterialFade = double.nan;
-      _boundMaterialLightOffset = -1;
-      _boundMaterialLightCount = -1;
-      _boundMaterialLightChannelMask = -1;
-      _boundMaterialModelScaleX = double.nan;
-      _boundMaterialModelScaleY = double.nan;
-      _boundMaterialModelScaleZ = double.nan;
-      _boundWindingOrder = null;
-      _boundPrimitiveType = null;
-      EngineLightingUniforms.invalidateBindMemo();
+      forgetBindings();
     }
     _renderPass.setDepthCompareOperation(_raster.nearerOrEqual);
     final encodeWatch = profileRendering ? (Stopwatch()..start()) : null;
