@@ -2755,6 +2755,7 @@ base class SceneEncoder {
     }
   }
 
+
   void _flushTranslucentThrough(int end, {gpu.RenderPass? translucentPass}) {
     _prepareTranslucent();
     if (_translucentCursor >= _translucentRecords.length) return;
