@@ -408,25 +408,6 @@ class ScenePass extends RenderGraphPass {
     final commandBuffer = gpu.gpuContext.createCommandBuffer();
     final renderPass = commandBuffer.createRenderPass(target);
 
-    // Draw the background first, behind the geometry. It writes no depth, so
-    // the opaque phase (depth-tested against the cleared far value) draws
-    // over it; the encoder constructor below re-asserts the opaque state.
-    final skybox = _skybox;
-    if (skybox != null) {
-      encodeSkybox(
-        renderPass,
-        context.transientsBuffer,
-        skybox,
-        _environmentMap,
-        _environmentIntensity,
-        _environmentTransform,
-        _camera,
-        _dimensions,
-        environmentMapB: _environmentMapB,
-        environmentBlend: _environmentBlend,
-      );
-    }
-
     final encoder = SceneEncoder(
       renderPass,
       context.transientsBuffer,
@@ -441,6 +422,29 @@ class ScenePass extends RenderGraphPass {
       debugView: _debugView,
       primaryView: _primaryView,
     );
+    // The background, drawn AFTER the opaque phase and before anything
+    // blended: it sits at the far plane and passes only where the depth is
+    // still the cleared far value, so a sky shader runs on the pixels it is
+    // seen in rather than on every pixel the geometry then covers. It writes
+    // no depth, and the encoder rebinds everything after it.
+    void encodeBackground() {
+      final skybox = _skybox;
+      if (skybox == null) return;
+      encodeSkybox(
+        renderPass,
+        context.transientsBuffer,
+        skybox,
+        _environmentMap,
+        _environmentIntensity,
+        _environmentTransform,
+        _camera,
+        _dimensions,
+        environmentMapB: _environmentMapB,
+        environmentBlend: _environmentBlend,
+      );
+      encoder.forgetBindings();
+    }
+
     final cullWatch = profileRendering ? (Stopwatch()..start()) : null;
     if (_includeOffscreen) {
       for (final item in _renderScene.items) {
@@ -461,7 +465,9 @@ class ScenePass extends RenderGraphPass {
 
     if (!capture || !encoder.hasPendingSceneColorReaders) {
       final flushWatch = profileRendering ? (Stopwatch()..start()) : null;
-      encoder.flush();
+      encoder.flushOpaque();
+      encodeBackground();
+      encoder.flushTranslucent();
       _encodeDebugOverlays(renderPass, context.transientsBuffer, encoder);
       flushWatch?.stop();
       if (profileRendering) {
@@ -482,6 +488,7 @@ class ScenePass extends RenderGraphPass {
     // with disjoint projected bounds share a capture, while overlapping
     // readers get the accumulated color produced by the preceding batch.
     encoder.flushOpaque();
+    encodeBackground();
     if (encoder.hasPendingTranslucent &&
         !encoder.nextTranslucentBatchReadsSceneColor) {
       encoder.flushNextTranslucentBatch();
