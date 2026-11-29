@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../asset_helpers.dart';
 import '../gpu/gpu.dart' as gpu;
 import '../render/mip_sampling_probe.dart';
+import 'compressed_texture.dart'
+    show gpuTextureFromRgbaCompressedAsync, uploadableMipChains;
 import 'encoded_image.dart';
 import 'mip_upload_web.dart' if (dart.library.io) 'mip_upload_native.dart';
 import 'mipmap.dart';
@@ -165,6 +167,29 @@ class Texture2D implements TextureSource {
     ),
     sampling.toSamplerOptions(),
   );
+
+  /// As [fromPixels], but compressed to the device's block format (ASTC, BC
+  /// or ETC2) before upload: about a quarter of the VRAM (ASTC) or an eighth
+  /// (BC1, ETC2). For textures made at runtime, such as a baked atlas; the
+  /// encode runs on background isolates and takes a few seconds for a 4K
+  /// texture. Devices with no supported family upload rgba8.
+  static Future<Texture2D> fromPixelsCompressed(
+    Uint8List pixels,
+    int width,
+    int height, {
+    TextureContent content = TextureContent.color,
+    TextureSampling sampling = const TextureSampling(),
+  }) async {
+    var levels = sampling.mipmaps && uploadableMipChains
+        ? generateMipChain(pixels, width, height, content)
+        : <MipLevel>[MipLevel(width, height, pixels)];
+    final cap = sampling.maxMipmapLevels;
+    if (cap != null && levels.length > cap) levels = levels.sublist(0, cap);
+    return Texture2D._(
+      await gpuTextureFromRgbaCompressedAsync(levels),
+      sampling.toSamplerOptions(),
+    );
+  }
 
   /// This texture's GPU image sampled with [sampler] instead (for example a
   /// glTF sampler's wrap and filter modes). The GPU texture is shared.

@@ -30,6 +30,7 @@
 // TODO(texture-compression): widen beyond these configs (other ranges, dual
 // plane for uncorrelated channels).
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_scene/src/texture/block/universal_block.dart';
@@ -371,4 +372,282 @@ void _writeWeights(Uint8List out, int oi, Uint8List src, int si, bool flip) {
   for (var k = 0; k < _weightDataBits; k++) {
     _setBit(out, oi, 127 - k, ws[k]);
   }
+}
+
+// ───── Direct RGBA -> ASTC 4x4 encoder ─────
+//
+// The transcoder above starts from a universal block (one endpoint line,
+// 4-bit weights) and re-quantizes it to 3-bit weights: precision is lost
+// twice. This encoder fits each block from the pixels themselves, in a
+// configuration that spends ASTC's 128 bits better for opaque blocks:
+//   - block mode 0x242: 4x4 grid, weight range 15 (16 levels, 64 bits)
+//   - color endpoint mode 8 (LDR RGB direct); the 47 bits left after the
+//     weights and the 17-bit header hold the six endpoints at range 191
+//     (a trit plus 6 bits each, 46 bits), the range the decoder derives
+// Each block's endpoints start on its principal axis and are refined by
+// least squares against the quantized weights, judged by the decoder's exact
+// integer interpolation. Non-opaque blocks keep the transcoder's CEM 12
+// configuration (weights range 7, RGBA endpoints at range 191).
+
+const int _directBlockMode = 0x242; // 4x4 grid, weight range 15, single plane
+const int _directWeightBits = 4;
+
+/// ASTC's unquantized weight (0..64) of each 4-bit weight.
+final List<int> _weight16To64 = [
+  for (var w = 0; w < 16; w++)
+    (() {
+      final v = (w << 2) | (w >> 2);
+      return v > 32 ? v + 1 : v;
+    })(),
+];
+
+/// The decoder's LDR interpolation of one 8-bit channel (UNORM8 output).
+int _lerpLdr(int e0, int e1, int w64) {
+  final c0 = (e0 << 8) | e0;
+  final c1 = (e1 << 8) | e1;
+  return ((c0 * (64 - w64) + c1 * w64 + 32) >> 6) >> 8;
+}
+
+/// Encodes [width] x [height] rgba8 pixels straight to packed ASTC 4x4 LDR
+/// blocks. Dimensions need not be multiples of four (edge texels are
+/// replicated). [firstBlockRow] and [blockRows] encode a horizontal band of
+/// block rows only, for splitting the work across isolates.
+Uint8List encodeRgbaToAstc4x4(
+  Uint8List rgba,
+  int width,
+  int height, {
+  int firstBlockRow = 0,
+  int? blockRows,
+}) {
+  if (rgba.length < width * height * 4) {
+    throw ArgumentError('rgba is too small for ${width}x$height');
+  }
+  final blocksX = (width + 3) ~/ 4;
+  final blocksY = (height + 3) ~/ 4;
+  final rows = blockRows ?? (blocksY - firstBlockRow);
+  final out = Uint8List(blocksX * rows * kAstcBlockBytes);
+  final texel = Int32List(64);
+  final scratch = _DirectScratch();
+  for (var by = 0; by < rows; by++) {
+    for (var bx = 0; bx < blocksX; bx++) {
+      var opaque = true;
+      for (var i = 0; i < 16; i++) {
+        final y = math.min((firstBlockRow + by) * 4 + (i >> 2), height - 1);
+        final x = math.min(bx * 4 + (i & 3), width - 1);
+        final s = (y * width + x) * 4;
+        for (var c = 0; c < 4; c++) {
+          texel[i * 4 + c] = rgba[s + c];
+        }
+        if (rgba[s + 3] != 255) opaque = false;
+      }
+      final oi = (by * blocksX + bx) * kAstcBlockBytes;
+      if (opaque) {
+        _encodeDirectBlock(texel, out, oi, scratch);
+      } else {
+        final px = Uint8List(64);
+        for (var i = 0; i < 64; i++) {
+          px[i] = texel[i];
+        }
+        _transcodeBlockRgba(encodeUniversalBlocks(px, 4, 4), 0, out, oi);
+      }
+    }
+  }
+  return out;
+}
+
+class _DirectScratch {
+  final Float64List p = Float64List(48);
+  final Int32List w = Int32List(16);
+  final Int32List bestW = Int32List(16);
+  final Int32List q = Int32List(6);
+  final Int32List bestQ = Int32List(6);
+}
+
+/// Squared error of the block decoded with endpoints [u0], [u1] (8-bit,
+/// unquantized) and choosing each texel's best weight into [w].
+int _fitWeights(Float64List p, List<int> u0, List<int> u1, Int32List w) {
+  final dr = u1[0] - u0[0], dg = u1[1] - u0[1], db = u1[2] - u0[2];
+  final len2 = dr * dr + dg * dg + db * db;
+  var err = 0;
+  for (var i = 0; i < 16; i++) {
+    final pr = p[i * 3], pg = p[i * 3 + 1], pb = p[i * 3 + 2];
+    var guess = 0;
+    if (len2 > 0) {
+      final t =
+          ((pr - u0[0]) * dr + (pg - u0[1]) * dg + (pb - u0[2]) * db) / len2;
+      guess = (t * 15).round().clamp(0, 15);
+    }
+    // the projection is close; the decoder's rounding decides between neighbours
+    var best = guess, bestE = 1 << 30;
+    for (var c = math.max(0, guess - 1); c <= math.min(15, guess + 1); c++) {
+      final w64 = _weight16To64[c];
+      final er = _lerpLdr(u0[0], u1[0], w64) - pr;
+      final eg = _lerpLdr(u0[1], u1[1], w64) - pg;
+      final eb = _lerpLdr(u0[2], u1[2], w64) - pb;
+      final e = (er * er + eg * eg + eb * eb).toInt();
+      if (e < bestE) {
+        bestE = e;
+        best = c;
+      }
+    }
+    w[i] = best;
+    err += bestE;
+  }
+  return err;
+}
+
+void _encodeDirectBlock(
+  Int32List texel,
+  Uint8List out,
+  int oi,
+  _DirectScratch s,
+) {
+  final p = s.p;
+  var mr = 0.0, mg = 0.0, mb = 0.0;
+  for (var i = 0; i < 16; i++) {
+    p[i * 3] = texel[i * 4].toDouble();
+    p[i * 3 + 1] = texel[i * 4 + 1].toDouble();
+    p[i * 3 + 2] = texel[i * 4 + 2].toDouble();
+    mr += p[i * 3];
+    mg += p[i * 3 + 1];
+    mb += p[i * 3 + 2];
+  }
+  mr /= 16;
+  mg /= 16;
+  mb /= 16;
+  // the principal axis: covariance, a few power iterations
+  var crr = 0.0, crg = 0.0, crb = 0.0, cgg = 0.0, cgb = 0.0, cbb = 0.0;
+  for (var i = 0; i < 16; i++) {
+    final r = p[i * 3] - mr, g = p[i * 3 + 1] - mg, b = p[i * 3 + 2] - mb;
+    crr += r * r;
+    crg += r * g;
+    crb += r * b;
+    cgg += g * g;
+    cgb += g * b;
+    cbb += b * b;
+  }
+  var ar = 1.0, ag = 1.0, ab = 1.0;
+  for (var k = 0; k < 6; k++) {
+    final nr = crr * ar + crg * ag + crb * ab;
+    final ng = crg * ar + cgg * ag + cgb * ab;
+    final nb = crb * ar + cgb * ag + cbb * ab;
+    final n = math.sqrt(nr * nr + ng * ng + nb * nb);
+    if (n < 1e-9) break;
+    ar = nr / n;
+    ag = ng / n;
+    ab = nb / n;
+  }
+  var tmin = 0.0, tmax = 0.0;
+  for (var i = 0; i < 16; i++) {
+    final t =
+        (p[i * 3] - mr) * ar +
+        (p[i * 3 + 1] - mg) * ag +
+        (p[i * 3 + 2] - mb) * ab;
+    if (t < tmin) tmin = t;
+    if (t > tmax) tmax = t;
+  }
+  var e0 = [mr + tmin * ar, mg + tmin * ag, mb + tmin * ab];
+  var e1 = [mr + tmax * ar, mg + tmax * ag, mb + tmax * ab];
+
+  var bestErr = 1 << 62;
+  final w = s.w;
+  for (var iter = 0; iter < 3; iter++) {
+    // quantize, order (the odd endpoint brighter: no blue contraction)
+    final q0 = [
+      for (var c = 0; c < 3; c++) _quant192[e0[c].round().clamp(0, 255)],
+    ];
+    final q1 = [
+      for (var c = 0; c < 3; c++) _quant192[e1[c].round().clamp(0, 255)],
+    ];
+    var u0 = [for (final v in q0) _unquant192(v)];
+    var u1 = [for (final v in q1) _unquant192(v)];
+    var lo = q0, hi = q1;
+    if (u1[0] + u1[1] + u1[2] < u0[0] + u0[1] + u0[2]) {
+      lo = q1;
+      hi = q0;
+      final t = u0;
+      u0 = u1;
+      u1 = t;
+    }
+    final err = _fitWeights(p, u0, u1, w);
+    if (err < bestErr) {
+      bestErr = err;
+      s.bestW.setAll(0, w);
+      s.bestQ.setAll(0, [lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]]);
+    }
+    if (err == 0) break;
+    // least squares endpoints for these weights
+    var aa = 0.0, ab2 = 0.0, bb = 0.0;
+    final ax = [0.0, 0.0, 0.0], bx = [0.0, 0.0, 0.0];
+    for (var i = 0; i < 16; i++) {
+      final a = _weight16To64[w[i]] / 64.0, b = 1 - a;
+      bb += b * b;
+      ab2 += a * b;
+      aa += a * a;
+      for (var c = 0; c < 3; c++) {
+        bx[c] += b * p[i * 3 + c];
+        ax[c] += a * p[i * 3 + c];
+      }
+    }
+    final det = aa * bb - ab2 * ab2;
+    if (det.abs() < 1e-9) break;
+    // endpoints in the order the weights were fitted (u0 low, u1 high)
+    e0 = [for (var c = 0; c < 3; c++) (aa * bx[c] - ab2 * ax[c]) / det];
+    e1 = [for (var c = 0; c < 3; c++) (bb * ax[c] - ab2 * bx[c]) / det];
+  }
+
+  _setBits(out, oi, 0, 11, _directBlockMode);
+  _setBits(out, oi, 11, 2, 0);
+  _setBits(out, oi, 13, 4, _astcCem);
+  _writeTritIse(out, oi, _endpointStartBit, s.bestQ);
+  for (var i = 0; i < 16; i++) {
+    final v = s.bestW[i];
+    for (var b = 0; b < _directWeightBits; b++) {
+      _setBit(out, oi, 127 - (i * _directWeightBits + b), (v >> b) & 1);
+    }
+  }
+}
+
+/// Decodes the direct encoder's opaque blocks (block mode 0x242) exactly as
+/// the ASTC decoder does, for tests; other blocks fall back to
+/// [decodeAstc4x4ToRgba8]'s handling.
+Uint8List decodeAstc4x4ToRgba8Exact(Uint8List astc, int width, int height) {
+  final out = decodeAstc4x4ToRgba8(astc, width, height);
+  final blocksX = (width + 3) ~/ 4;
+  final blocksY = (height + 3) ~/ 4;
+  for (var by = 0; by < blocksY; by++) {
+    for (var bx = 0; bx < blocksX; bx++) {
+      final base = (by * blocksX + bx) * kAstcBlockBytes;
+      if (_getBits(astc, base, 0, 11) != _directBlockMode) continue;
+      final v = [
+        for (final q in _readTritIse(astc, base, _endpointStartBit, 6))
+          _unquant192(q),
+      ];
+      var lo = [v[0], v[2], v[4]], hi = [v[1], v[3], v[5]];
+      if (hi[0] + hi[1] + hi[2] < lo[0] + lo[1] + lo[2]) {
+        final t = lo;
+        lo = hi;
+        hi = t;
+        for (final e in [lo, hi]) {
+          e[0] = (e[0] + e[2]) >> 1;
+          e[1] = (e[1] + e[2]) >> 1;
+        }
+      }
+      for (var i = 0; i < 16; i++) {
+        var wq = 0;
+        for (var b = 0; b < _directWeightBits; b++) {
+          wq |= _getBit(astc, base, 127 - (i * _directWeightBits + b)) << b;
+        }
+        final w64 = _weight16To64[wq];
+        final dy = by * 4 + (i >> 2), dx = bx * 4 + (i & 3);
+        if (dy >= height || dx >= width) continue;
+        final d = (dy * width + dx) * 4;
+        for (var c = 0; c < 3; c++) {
+          out[d + c] = _lerpLdr(lo[c], hi[c], w64);
+        }
+        out[d + 3] = 255;
+      }
+    }
+  }
+  return out;
 }

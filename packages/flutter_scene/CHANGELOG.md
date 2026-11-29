@@ -1,3 +1,5 @@
+* `Texture2D.fromPixelsCompressed` uploads a texture made at runtime in the device's block format (ASTC, BC, or ETC2) instead of rgba8, encoding on background isolates.
+* ASTC devices get a direct RGBA-to-ASTC 4x4 encoder (`encodeRgbaToAstc4x4`): 16 weight levels and range-191 endpoints fitted per block from the pixels, about 3 dB above the universal-block transcode on face textures and faster.
 ## 0.24.4
 
 * glTF imports read `EXT_texture_webp` textures, so a model whose textures are only WebP loads instead of failing.
