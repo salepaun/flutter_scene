@@ -66,6 +66,8 @@
 * Update `flutter_scene-idioms` skill (v24) with render order, stacked translucent overlays, and the irradiance field.
 * flutter_scene's build hook compiles its engine shader bundles side by side, about halving a first build's shader compile time.
 * A `Node` with a `SkinnedGeometry` and no `Skin` draws in its bind pose at the node's transform instead of throwing, and clearing `Node.skin` detaches the previous skeleton.
+* `Texture2D.fromPixelsCompressed` uploads a texture made at runtime in the device's block format (ASTC, BC, or ETC2) instead of rgba8, encoding on background isolates.
+* ASTC devices get a direct RGBA-to-ASTC 4x4 encoder (`encodeRgbaToAstc4x4`): 16 weight levels and range-191 endpoints fitted per block from the pixels, about 3 dB above the universal-block transcode on face textures and faster.
 
 ## 0.24.6
 
