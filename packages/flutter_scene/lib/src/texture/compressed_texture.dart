@@ -116,8 +116,11 @@ Future<gpu.Texture> gpuTextureFromRgbaCompressedAsync(
       _ => mode,
     };
   }
+  // as many levels as the allocator takes for this size (block formats stop
+  // above 1x1)
+  final count = math.min(levels.length, engineMipLevelCount(width, height));
   final out = <Uint8List>[];
-  for (final level in levels) {
+  for (final level in levels.take(count)) {
     final blocksY = (level.height + 3) ~/ 4;
     final n = math.max(1, math.min(bands, blocksY ~/ 8));
     final step = (blocksY + n - 1) ~/ n;
