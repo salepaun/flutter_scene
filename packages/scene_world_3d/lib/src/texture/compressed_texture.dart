@@ -15,8 +15,8 @@
 // textures sample with proper minification.
 
 import 'dart:math' as math;
-
 import 'dart:typed_data';
+
 import 'package:scene_core/src/base/foundation.dart';
 
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
@@ -25,8 +25,10 @@ import 'package:scene_world_3d/src/texture/block/transcode_astc.dart';
 import 'package:scene_world_3d/src/texture/block/transcode_bc1.dart';
 import 'package:scene_world_3d/src/texture/block/transcode_bc3.dart';
 import 'package:scene_world_3d/src/texture/block/transcode_etc2.dart';
+import 'package:scene_world_3d/src/texture/block/universal_block.dart';
 import 'package:scene_world_3d/src/texture/ktx2/ktx2.dart';
 import 'package:scene_world_3d/src/texture/ktx2_image.dart';
+import 'package:scene_world_3d/src/texture/mipmap.dart';
 import 'package:scene_world_3d/src/texture/web_time_slicer.dart';
 
 /// The order in which compressed families are preferred when the device
@@ -78,6 +80,87 @@ gpu.Texture gpuTextureFromKtx2(Uint8List bytes) =>
 gpu.Texture gpuTextureFromKtx2Texture(Ktx2Texture texture) {
   _logFamiliesOnce();
   return _upload(_prepare(texture, _selectMode(), mips: uploadableMipChains));
+}
+
+/// Compresses rgba8 [levels] (base first, straight alpha) to this device's
+/// block format and uploads them: textures made at runtime (baked, generated
+/// or composited) take the VRAM of a compressed one.
+///
+/// ASTC devices encode straight from the pixels (encodeRgbaToAstc4x4); BC and
+/// ETC2 devices go through the universal block and its transcoder. The work
+/// is split into horizontal bands of [bands] isolates (on the web, where
+/// isolates are unavailable, it runs in turn). Devices with no supported
+/// family get the levels uploaded as rgba8.
+Future<gpu.Texture> gpuTextureFromRgbaCompressedAsync(
+  List<MipLevel> levels, {
+  int bands = 4,
+}) async {
+  _logFamiliesOnce();
+  var mode = _selectMode();
+  final width = levels.first.width, height = levels.first.height;
+  if (mode == _modeRgba8) {
+    return _upload((
+      levels: [for (final l in levels) l.pixels],
+      mode: _modeRgba8,
+      width: width,
+      height: height,
+    ));
+  }
+  var alpha = false;
+  final base = levels.first.pixels;
+  for (var i = 3; i < base.length && !alpha; i += 4) {
+    alpha = base[i] != 255;
+  }
+  if (alpha) {
+    mode = switch (mode) {
+      _modeBc1 => _modeBc3,
+      _modeEtc2 => _modeEtc2Rgba,
+      _ => mode,
+    };
+  }
+  final out = <Uint8List>[];
+  for (final level in levels) {
+    final blocksY = (level.height + 3) ~/ 4;
+    final n = math.max(1, math.min(bands, blocksY ~/ 8));
+    final step = (blocksY + n - 1) ~/ n;
+    final parts = await Future.wait([
+      for (var first = 0; first < blocksY; first += step)
+        compute(_encodeBand, (
+          // only the band's rows cross to the isolate
+          rgba: Uint8List.sublistView(
+            level.pixels,
+            first * 4 * level.width * 4,
+            math.min((first + step) * 4, level.height) * level.width * 4,
+          ),
+          width: level.width,
+          height: math.min((first + step) * 4, level.height) - first * 4,
+          mode: mode,
+        )),
+    ]);
+    final bytes = BytesBuilder(copy: false);
+    for (final p in parts) {
+      bytes.add(p);
+    }
+    out.add(bytes.takeBytes());
+  }
+  return _upload((levels: out, mode: mode, width: width, height: height));
+}
+
+/// Isolate entry point: one band of whole block rows in [input.mode]'s
+/// format (a band starts on a block row, so its blocks are the image's).
+Uint8List _encodeBand(
+  ({Uint8List rgba, int width, int height, int mode}) input,
+) {
+  final w = input.width, h = input.height;
+  if (input.mode == _modeAstc) return encodeRgbaToAstc4x4(input.rgba, w, h);
+  final blocks = encodeUniversalBlocks(input.rgba, w, h);
+  final count = ((w + 3) ~/ 4) * ((h + 3) ~/ 4);
+  return switch (input.mode) {
+    _modeBc1 => transcodeUniversalToBc1(blocks, count),
+    _modeBc3 => transcodeUniversalToBc3(blocks, count),
+    _modeEtc2 => transcodeUniversalToEtc2Rgb(blocks, count),
+    _ => transcodeUniversalToEtc2Rgba(blocks, count),
+  };
 }
 
 /// Whether a hand-uploaded mip chain is worth transcoding and uploading: the

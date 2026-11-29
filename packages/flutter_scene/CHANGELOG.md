@@ -1,5 +1,7 @@
 ## 0.25.0
 
+* `Texture2D.fromPixelsCompressed` uploads a texture made at runtime in the device's block format (ASTC, BC, or ETC2) instead of rgba8, encoding on background isolates.
+* ASTC devices get a direct RGBA-to-ASTC 4x4 encoder (`encodeRgbaToAstc4x4`): 16 weight levels and range-191 endpoints fitted per block from the pixels, about 3 dB above the universal-block transcode on face textures and faster.
 * BREAKING: World space is right-handed (`+X` right, `+Y` up, `+Z` toward the viewer, `-Z` forward), matching glTF and `vector_math`. A camera on `+Z` looking at the origin now puts world `+X` on the right of the screen, and `Camera.right` and `Camera.horizontalRight` follow `forward.cross(up)`.
 * Cameras, `Node.forward`, `Node.lookAt`, directional, spot, and rect area lights, and audio listeners aim along local `-Z`. The default camera sits at `(0, 0, 5)`.
 * `Node.lookAt`, `lookAtFrom`, and `lookAtTransform` take `modelFront`, which aims local `+Z` (the side glTF assets face) at the target instead of `-Z`, so an imported character turns to face it.
