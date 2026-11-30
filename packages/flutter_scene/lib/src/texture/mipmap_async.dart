@@ -29,3 +29,42 @@ Future<List<MipLevel>> generateMipChainAsync(
 List<MipLevel> _generateMipChain(
   ({Uint8List pixels, int width, int height, TextureContent content}) input,
 ) => generateMipChain(input.pixels, input.width, input.height, input.content);
+
+/// [generateMipChainAsync], and whether any base pixel is not opaque (the
+/// compressed path picks its block format by it), in the one isolate trip.
+Future<({List<MipLevel> levels, bool alpha})> generateMipChainWithAlphaAsync(
+  Uint8List pixels,
+  int width,
+  int height,
+  TextureContent content, {
+  bool mipmaps = true,
+}) => compute(_generateMipChainWithAlpha, (
+  pixels: pixels,
+  width: width,
+  height: height,
+  content: content,
+  mipmaps: mipmaps,
+));
+
+({List<MipLevel> levels, bool alpha}) _generateMipChainWithAlpha(
+  ({
+    Uint8List pixels,
+    int width,
+    int height,
+    TextureContent content,
+    bool mipmaps,
+  })
+  input,
+) {
+  final pixels = input.pixels;
+  var alpha = false;
+  for (var i = 3; i < pixels.length && !alpha; i += 4) {
+    alpha = pixels[i] != 255;
+  }
+  return (
+    levels: input.mipmaps
+        ? generateMipChain(pixels, input.width, input.height, input.content)
+        : <MipLevel>[MipLevel(input.width, input.height, pixels)],
+    alpha: alpha,
+  );
+}
