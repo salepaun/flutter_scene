@@ -94,6 +94,7 @@ gpu.Texture gpuTextureFromKtx2Texture(Ktx2Texture texture) {
 Future<gpu.Texture> gpuTextureFromRgbaCompressedAsync(
   List<MipLevel> levels, {
   int bands = 4,
+  bool? alpha,
 }) async {
   _logFamiliesOnce();
   var mode = _selectMode();
@@ -106,12 +107,16 @@ Future<gpu.Texture> gpuTextureFromRgbaCompressedAsync(
       height: height,
     ));
   }
-  var alpha = false;
-  final base = levels.first.pixels;
-  for (var i = 3; i < base.length && !alpha; i += 4) {
-    alpha = base[i] != 255;
+  // whether any base pixel is not opaque; a caller that built the chain off
+  // the main isolate passes it, so this scan does not run here
+  var transparent = alpha ?? false;
+  if (alpha == null) {
+    final base = levels.first.pixels;
+    for (var i = 3; i < base.length && !transparent; i += 4) {
+      transparent = base[i] != 255;
+    }
   }
-  if (alpha) {
+  if (transparent) {
     mode = switch (mode) {
       _modeBc1 => _modeBc3,
       _modeEtc2 => _modeEtc2Rgba,

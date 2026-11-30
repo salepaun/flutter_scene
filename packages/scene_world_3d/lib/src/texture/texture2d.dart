@@ -213,11 +213,34 @@ class Texture2D implements TextureSource {
     );
   }
 
+  /// As [fromPixels], but the mip chain is built on a background isolate:
+  /// only the upload runs on the caller. A 4096x2048 chain is a couple of
+  /// hundred milliseconds of Dart, many frames on the UI thread; use this
+  /// for any large texture made while frames are drawn.
+  static Future<Texture2D> fromPixelsAsync(
+    Uint8List pixels,
+    int width,
+    int height, {
+    TextureContent content = TextureContent.color,
+    TextureSampling sampling = const TextureSampling(),
+  }) async => Texture2D._(
+    uploadMipLevels(
+      sampling.mipmaps && mipChainsAreSampled
+          ? await generateMipChainAsync(pixels, width, height, content)
+          : <MipLevel>[MipLevel(width, height, pixels)],
+      width,
+      height,
+      maxMipmapLevels: sampling.maxMipmapLevels,
+    ),
+    sampling.toSamplerOptions(),
+  );
+
   /// As [fromPixels], but compressed to the device's block format (ASTC, BC
   /// or ETC2) before upload: about a quarter of the VRAM (ASTC) or an eighth
   /// (BC1, ETC2). For textures made at runtime, such as a baked atlas; the
-  /// encode runs on background isolates and takes a few seconds for a 4K
-  /// texture. Devices with no supported family upload rgba8.
+  /// mip chain and the encode run on background isolates (the encode takes a
+  /// few seconds for a 4K texture). Devices with no supported family upload
+  /// rgba8.
   static Future<Texture2D> fromPixelsCompressed(
     Uint8List pixels,
     int width,
@@ -225,13 +248,18 @@ class Texture2D implements TextureSource {
     TextureContent content = TextureContent.color,
     TextureSampling sampling = const TextureSampling(),
   }) async {
-    var levels = sampling.mipmaps && uploadableMipChains
-        ? generateMipChain(pixels, width, height, content)
-        : <MipLevel>[MipLevel(width, height, pixels)];
+    final chain = await generateMipChainWithAlphaAsync(
+      pixels,
+      width,
+      height,
+      content,
+      mipmaps: sampling.mipmaps && uploadableMipChains,
+    );
+    var levels = chain.levels;
     final cap = sampling.maxMipmapLevels;
     if (cap != null && levels.length > cap) levels = levels.sublist(0, cap);
     return Texture2D._(
-      await gpuTextureFromRgbaCompressedAsync(levels),
+      await gpuTextureFromRgbaCompressedAsync(levels, alpha: chain.alpha),
       sampling.toSamplerOptions(),
     );
   }
