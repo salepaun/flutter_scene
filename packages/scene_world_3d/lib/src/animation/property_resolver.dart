@@ -177,7 +177,20 @@ abstract class TimelineResolver implements PropertyResolver {
     if (time >= _times.last) {
       return _TimelineKey(_times.length - 1, 1);
     }
-    int nextTimeIndex = _times.indexWhere((t) => t >= time);
+    // The first keyframe at or after [time], by bisection: the times ascend,
+    // and the guards above leave it strictly inside the timeline. A scan
+    // from the start cost a comparison per keyframe passed, for every
+    // channel of every animated node, every frame.
+    var low = 1, high = _times.length - 1;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (_times[mid] >= time) {
+        high = mid;
+      } else {
+        low = mid + 1;
+      }
+    }
+    final int nextTimeIndex = low;
 
     double previousTime = _times[nextTimeIndex - 1];
     double nextTime = _times[nextTimeIndex];
