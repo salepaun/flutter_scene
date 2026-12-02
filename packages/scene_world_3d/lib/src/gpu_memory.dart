@@ -19,7 +19,14 @@ enum GpuResourceKind {
 /// One live GPU allocation the engine made.
 /// {@category Diagnostics}
 class GpuMemoryItem {
-  GpuMemoryItem._(this.kind, this.site, this.owner, this.bytes, this.detail);
+  GpuMemoryItem._(
+    this.kind,
+    this.site,
+    this.owner,
+    this.bytes,
+    this.detail, {
+    this.transient = false,
+  });
 
   /// Texture, render target or buffer.
   final GpuResourceKind kind;
@@ -38,6 +45,13 @@ class GpuMemoryItem {
 
   /// A texture's `width x height format, mips, samples`; a buffer's size.
   final String detail;
+
+  /// A target the engine asked for as transient: it lives only within a
+  /// render pass. A tile-based GPU (every phone, Apple silicon) backs it with
+  /// tile memory and it takes no bytes; elsewhere it is a real texture. Its
+  /// [bytes] are what it takes where it is real, and [GpuMemory.totalBytes]
+  /// leaves it out.
+  final bool transient;
 }
 
 /// Allocations with the same kind, site and owner, totalled.
@@ -54,6 +68,11 @@ class GpuMemoryGroup {
 
   /// Their bytes together.
   int bytes = 0;
+
+  /// Whether the group's allocations are transient targets (see
+  /// [GpuMemoryItem.transient]); transient and lasting ones never share a
+  /// group.
+  bool transient = false;
 
   /// The largest one's [GpuMemoryItem.detail].
   String largest = '';
@@ -88,8 +107,14 @@ abstract final class GpuMemory {
   /// The owner allocations made right now are recorded under, or null.
   static String? get currentOwner => Zone.current[_ownerKey] as String?;
 
-  /// The bytes of every live tracked allocation.
-  static int get totalBytes => _live.values.fold(0, (a, e) => a + e.bytes);
+  /// The bytes of every live tracked allocation that lasts beyond a pass.
+  static int get totalBytes =>
+      _live.values.fold(0, (a, e) => a + (e.transient ? 0 : e.bytes));
+
+  /// The bytes the transient targets take where the GPU has no tile memory
+  /// to back them with (see [GpuMemoryItem.transient]).
+  static int get transientBytes =>
+      _live.values.fold(0, (a, e) => a + (e.transient ? e.bytes : 0));
 
   /// Every live tracked allocation, largest first.
   static List<GpuMemoryItem> items() =>
@@ -102,14 +127,13 @@ abstract final class GpuMemory {
   /// one pass, or the copies kept for the frames in flight.
   static List<GpuMemoryGroup> groups({bool byShape = false}) {
     final groups =
-        <(GpuResourceKind, String, String?, String), GpuMemoryGroup>{};
+        <(GpuResourceKind, String, String?, String, bool), GpuMemoryGroup>{};
     for (final e in _live.values) {
-      final g = groups.putIfAbsent((
-        e.kind,
-        e.site,
-        e.owner,
-        byShape ? e.detail : '',
-      ), () => GpuMemoryGroup._(e.kind, e.site, e.owner));
+      final g = groups.putIfAbsent(
+        (e.kind, e.site, e.owner, byShape ? e.detail : '', e.transient),
+        () =>
+            GpuMemoryGroup._(e.kind, e.site, e.owner)..transient = e.transient,
+      );
       g.count++;
       g.bytes += e.bytes;
       if (e.bytes > g._largestBytes) {
@@ -191,6 +215,7 @@ extension GpuMemoryTexture on gpu.Texture {
         '${mipLevelCount > 1 ? ', $mipLevelCount mips' : ''}'
         '${sampleCount > 1 ? ', ${sampleCount}x samples' : ''}'
         '${sliceCount > 1 ? ', $sliceCount faces' : ''}',
+        transient: storageMode == gpu.StorageMode.deviceTransient,
       ),
     );
     return this;
