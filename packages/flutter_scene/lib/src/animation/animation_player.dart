@@ -150,6 +150,10 @@ class AnimationPlayer {
     // Update and apply all clips to the animation pose state.
     for (final clip in _clips.values) {
       clip.advance(deltaSeconds);
+      // A clip at weight 0 changes nothing (every resolver adds its value
+      // scaled by the weight), so its channels are not sampled: a character
+      // holding many clips pays only for the ones that show.
+      if (clip.weight == 0) continue;
       clip.applyToBindings(_targetTransforms, weightMultiplier);
     }
 
