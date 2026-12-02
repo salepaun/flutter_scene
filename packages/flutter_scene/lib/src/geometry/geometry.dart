@@ -848,6 +848,28 @@ abstract class Geometry {
   /// {@category Geometry}
   bool get isReadable => _cpuVertices != null || _cpuPositions != null;
 
+  /// Drops the CPU-side vertex and index data this geometry retained when it
+  /// was uploaded, keeping what is on the GPU.
+  ///
+  /// An upload keeps a reference to the caller's arrays so scene raycasts,
+  /// [extractMeshData] and the debug wireframe can read the mesh without a
+  /// GPU readback. For a large mesh nothing will read again (a batch merged
+  /// from other meshes, a level that is never raycast) that is the whole
+  /// mesh held twice. After this call [isReadable] is false: raycasts skip
+  /// the geometry, [extractMeshData] throws, and no debug wireframe is
+  /// built. Drawing is unaffected. Uploading again retains the new data.
+  /// {@category Geometry}
+  void releaseCpuData() {
+    _cpuVertices = null;
+    _cpuIndices = null;
+    _cpuPositions = null;
+    _cpuTexCoords = null;
+    _cpuTexCoords1 = null;
+    _cpuNormals = null;
+    _cpuColors = null;
+    _cpuTangents = null;
+  }
+
   /// Copies this geometry's retained CPU vertex/index data out as an
   /// isolate-transferable [MeshData] snapshot.
   ///
