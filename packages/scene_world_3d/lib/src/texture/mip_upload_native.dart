@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/texture/mipmap.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Uploads [levels] (base first) into [texture] in one submission.
 ///
@@ -20,7 +21,7 @@ void uploadLevelsInto(gpu.Texture texture, List<MipLevel> levels) {
   final staging = gpu.gpuContext.createDeviceBuffer(
     gpu.StorageMode.hostVisible,
     total,
-  );
+  ).tracked('mip_upload_native');
   final commandBuffer = gpu.gpuContext.createCommandBuffer();
   var offset = 0;
   for (var i = 0; i < levels.length; i++) {

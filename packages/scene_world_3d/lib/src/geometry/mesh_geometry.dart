@@ -8,6 +8,7 @@ import 'package:scene_world_3d/src/geometry/geometry.dart';
 import 'package:scene_world_3d/src/geometry/interleaved_layout.dart';
 import 'package:scene_world_3d/src/geometry/mesh_data.dart';
 import 'package:scene_world_3d/src/geometry/winding_audit.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// How a [MeshGeometry] manages its GPU buffers over its lifetime.
 /// {@category Geometry}
@@ -734,7 +735,8 @@ class MeshGeometry extends UnskinnedGeometry {
       _indexType = indexType;
       _indexBuffer = gpu
           .createGeometryBuffers(0, _indexCapacity * elementBytes)
-          .index;
+          .index
+          .tracked('mesh_geometry');
     }
     final buffer = _indexBuffer!;
     if (packed.bytes.isNotEmpty) {
@@ -982,7 +984,8 @@ class _RingBufferStream {
             _ringDepth,
             (_) => gpu
                 .createGeometryBuffers(_capacityVertices * bytesPerVertex, 0)
-                .vertex,
+                .vertex
+                .tracked('mesh_geometry'),
           ),
         );
       // Freshly allocated buffers hold no data, so each is fully stale until

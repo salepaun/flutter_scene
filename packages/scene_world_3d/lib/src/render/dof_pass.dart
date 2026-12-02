@@ -14,6 +14,7 @@ import 'package:scene_world_3d/src/render/scene_pass.dart';
 import 'package:scene_world_3d/src/shaders.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 const gpu.PixelFormat _hdrFormat = gpu.PixelFormat.r16g16b16a16Float;
 
@@ -65,7 +66,7 @@ class DofPass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('dof_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,

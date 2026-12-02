@@ -14,6 +14,7 @@ import 'package:scene_world_3d/src/render/shadow_pass.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/shaders.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 final gpu.DeviceBuffer _planarMipQuad = gpu.gpuContext
     .createDeviceBufferWithCopy(
@@ -23,7 +24,7 @@ final gpu.DeviceBuffer _planarMipQuad = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('planar_reflection_pass');
 final gpu.BufferView _planarMipQuadView = gpu.BufferView(
   _planarMipQuad,
   offsetInBytes: 0,

@@ -34,6 +34,7 @@ import 'package:scene_world_3d/src/texture/encoded_image.dart';
 import 'package:scene_world_3d/src/render/mip_sampling_probe.dart';
 import 'package:scene_world_3d/src/texture/mipmap.dart';
 import 'package:scene_world_3d/src/texture/mipmap_async.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Loads a decoded [ui.Image] for a [TextureResource.asset] from outside the
 /// asset bundle (the editor loads a user-imported image from disk). Returns
@@ -507,7 +508,7 @@ class ResourceRealizer {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('resource_realizer');
     texture.overwrite(
       ByteData.sublistView(Uint8List.fromList(const [255, 255, 255, 255])),
     );

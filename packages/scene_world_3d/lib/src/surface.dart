@@ -6,6 +6,7 @@ import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/render/render_graph.dart';
 import 'package:scene_world_3d/src/texture/texture_registry.dart'
     show gpuTextureBytes;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Manages the swapchain color textures a [Scene] composites onto the
 /// Flutter canvas, plus the pools of transient render-graph attachments.
@@ -283,7 +284,7 @@ class _ViewSurface {
           mipLevelCount: mipLevelCount,
           enableRenderTargetUsage: true,
           enableShaderReadUsage: true,
-        ),
+        ).tracked('surface'),
       );
       statesExternalBytes(colors.last, gpuTextureBytes(colors.last));
     }

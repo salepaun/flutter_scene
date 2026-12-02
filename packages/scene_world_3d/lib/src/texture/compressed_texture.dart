@@ -30,6 +30,7 @@ import 'package:scene_world_3d/src/texture/ktx2/ktx2.dart';
 import 'package:scene_world_3d/src/texture/ktx2_image.dart';
 import 'package:scene_world_3d/src/texture/mipmap.dart';
 import 'package:scene_world_3d/src/texture/web_time_slicer.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// The order in which compressed families are preferred when the device
 /// supports more than one: ASTC (highest quality) > BC (desktop) > ETC2
@@ -254,7 +255,7 @@ gpu.Texture _upload(_Prepared p) {
       p.width,
       p.height,
       mipLevelCount: p.levels.length,
-    );
+    ).tracked('compressed_texture');
   } else {
     final format = switch (p.mode) {
       _modeBc1 => gpu.PixelFormat.bc1RGBAUNormInt,
@@ -271,7 +272,7 @@ gpu.Texture _upload(_Prepared p) {
       mipLevelCount: p.levels.length,
       enableRenderTargetUsage: false,
       enableShaderWriteUsage: false,
-    );
+    ).tracked('compressed_texture');
   }
   for (var level = 0; level < p.levels.length; level++) {
     texture.overwrite(ByteData.sublistView(p.levels[level]), mipLevel: level);

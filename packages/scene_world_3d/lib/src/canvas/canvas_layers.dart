@@ -5,6 +5,7 @@ import 'package:scene_world_3d/src/canvas/quad_records.dart';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:vector_math/vector_math.dart' as vm;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A texture holding one rendered [DrawList2D] layer, and the attachments
 /// it was rendered with.
@@ -79,7 +80,7 @@ final class LayerTextures {
           sampleCount: 4,
           enableRenderTargetUsage: true,
           enableShaderReadUsage: false,
-        )
+        ).tracked('canvas_layers')
         ..resolveTexture = target.texture
         ..storeAction = gpu.StoreAction.multisampleResolve;
     }
@@ -94,7 +95,7 @@ final class LayerTextures {
           sampleCount: multisampled ? 4 : 1,
           enableRenderTargetUsage: true,
           enableShaderReadUsage: false,
-        ),
+        ).tracked('canvas_layers'),
         depthClearValue: 0,
         depthStoreAction: gpu.StoreAction.dontCare,
       );
@@ -163,7 +164,7 @@ final class LayerTextures {
         format: _layerFormat,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: true,
-      ),
+      ).tracked('canvas_layers'),
     );
   }
 }

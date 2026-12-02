@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/texture/page_upload.dart';
 import 'package:scene_text/scene_text.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// The size of a bitmap glyph page in pixels.
 const int kBitmapPageSize = 1024;
@@ -74,7 +75,7 @@ final class BitmapPage {
     kBitmapPageSize,
     format: gpu.PixelFormat.r8g8b8a8UNormInt,
     enableRenderTargetUsage: false,
-  );
+  ).tracked('bitmap_glyphs');
 }
 
 /// Bitmap color glyphs, decoded from the strike a draw's size selects and

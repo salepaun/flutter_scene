@@ -156,6 +156,7 @@ import 'render/temporal_anti_aliasing.dart';
 import 'render/velocity_pass.dart';
 import 'render/taa_pass.dart';
 import 'render/irradiance_bake.dart';
+import 'gpu_memory.dart';
 
 /// Defines a common interface for managing a scene graph, allowing the addition and removal of [Nodes].
 ///
@@ -6457,7 +6458,7 @@ class _PlanarCaptureResources {
         mipLevelCount: mipCount,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: true,
-      );
+      ).tracked('scene');
       _texture = texture;
       _width = width;
       _height = height;

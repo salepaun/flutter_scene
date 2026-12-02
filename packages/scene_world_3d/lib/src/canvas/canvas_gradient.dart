@@ -8,6 +8,7 @@ import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/canvas/canvas_types.dart';
 import 'package:scene_core/src/base/geometry.dart';
 import 'package:vector_math/vector_math.dart' show Vector2;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A linear or radial color gradient that fills [DrawList2D] shapes in
 /// place of a solid color, in the list's coordinates at the time of the draw,
@@ -399,7 +400,7 @@ final class GradientRamps {
         width,
         _rows,
         format: gpu.PixelFormat.r8g8b8a8UNormInt,
-      );
+      ).tracked('canvas_gradient');
     }
     texture.overwrite(ByteData.sublistView(_pixels));
   }

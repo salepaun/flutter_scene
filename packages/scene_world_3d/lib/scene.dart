@@ -2,6 +2,14 @@
 library;
 
 export 'package:scene_core/scene.dart';
+export 'src/gpu_memory.dart'
+    show
+        GpuMemory,
+        GpuMemoryBuffer,
+        GpuMemoryGroup,
+        GpuMemoryItem,
+        GpuMemoryTexture,
+        GpuResourceKind;
 export 'src/animation.dart' show Animation, AnimationClip, AnimationPlayer;
 export 'src/geometry/billboard_geometry.dart'
     show BillboardFacing, BillboardGeometry;

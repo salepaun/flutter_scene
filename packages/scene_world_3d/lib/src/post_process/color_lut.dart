@@ -4,6 +4,7 @@ import 'package:scene_core/src/base/foundation.dart';
 import 'package:scene_core/src/base/assets.dart';
 
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A parsed `.cube` table: the cube edge length and the red-fastest values.
 typedef CubeTable = ({int size, Float32List values});
@@ -112,7 +113,7 @@ class ColorLut {
       gpu.StorageMode.hostVisible,
       table.size * table.size,
       table.size,
-    );
+    ).tracked('color_lut');
     texture.overwrite(ByteData.sublistView(bytes));
     return ColorLut._(texture, table.size);
   }

@@ -8,6 +8,7 @@ import 'package:scene_world_3d/src/render/frame_transients.dart'
     show markUpload, uploadHasLanded;
 import 'package:scene_world_3d/src/splats/splat_codec.dart';
 import 'package:scene_world_3d/src/splats/splat_data.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A loaded Gaussian splat set, the decoded arrays plus the GPU textures the
 /// splat shaders fetch from.
@@ -232,7 +233,7 @@ class GaussianSplats {
       width,
       height,
       format: gpu.PixelFormat.r32g32b32a32Float,
-    );
+    ).tracked('gaussian_splats');
     texture.overwrite(ByteData.sublistView(texels));
     _uploadMarker = markUpload();
     return texture;

@@ -9,6 +9,7 @@ import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Luminance extraction mode for the shared SVGF denoiser.
 @internal
@@ -138,7 +139,7 @@ class SvgfHistoryState {
       format: format,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('svgf_pass');
     _signalA = alloc(gpu.PixelFormat.r16g16b16a16Float);
     _signalB = alloc(gpu.PixelFormat.r16g16b16a16Float);
     _momentsA = alloc(gpu.PixelFormat.r16g16b16a16Float);
@@ -200,7 +201,7 @@ gpu.BufferView _svgfFullscreenQuad() {
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('svgf_pass');
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: 6 * 2 * 4);
   }();
 }

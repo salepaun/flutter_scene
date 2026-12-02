@@ -22,6 +22,7 @@ import 'package:scene_world_3d/src/render/depth_raster.dart';
 import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/engine_shader_libraries.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// [data] as a [ByteData], without copying when it already is one.
 ///
@@ -95,7 +96,7 @@ class GeometryBufferArena {
         gpu.gpuContext.createDeviceBuffer(
           gpu.StorageMode.hostVisible,
           capacity,
-        ),
+        ).tracked('geometry'),
       );
       _blocks.add(block);
     }
@@ -424,7 +425,7 @@ abstract class Geometry {
       buffer = _defaultBuffers[fill.index] = gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.hostVisible,
         capacity,
-      )..overwrite(ByteData.sublistView(floats));
+      ).tracked('geometry')..overwrite(ByteData.sublistView(floats));
       _defaultBufferBytes[fill.index] = capacity;
     }
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: size);
@@ -492,7 +493,7 @@ abstract class Geometry {
     final buffer = gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       bytes.lengthInBytes,
-    );
+    ).tracked('geometry');
     buffer.overwrite(bytes);
     _resolved.clear();
     _customAttributes[name] = (
@@ -570,7 +571,7 @@ abstract class Geometry {
       _vertexCount,
     );
     if (edges.count == 0) return null;
-    final buffer = gpu.gpuContext.createDeviceBufferWithCopy(edges.bytes);
+    final buffer = gpu.gpuContext.createDeviceBufferWithCopy(edges.bytes).tracked('geometry');
     return (
       view: gpu.BufferView(
         buffer,
@@ -736,6 +737,10 @@ abstract class Geometry {
     final split = allocation == null
         ? gpu.createGeometryBuffers(vertexBytes, indices?.lengthInBytes ?? 0)
         : null;
+    if (split != null) {
+      split.vertex.tracked('geometry');
+      if (!identical(split.index, split.vertex)) split.index.tracked('geometry');
+    }
     final gpu.DeviceBuffer deviceBuffer = allocation?.buffer ?? split!.vertex;
     final gpu.DeviceBuffer indexBuffer = allocation?.buffer ?? split!.index;
     final baseOffset = allocation?.offsetInBytes ?? 0;
@@ -1938,7 +1943,7 @@ class SkinnedGeometry extends Geometry {
       1,
       1,
       format: gpu.PixelFormat.r32g32b32a32Float,
-    );
+    ).tracked('geometry');
     texture.overwrite(ByteData(16));
     return _placeholderJointsTexture = texture;
   }
@@ -2200,7 +2205,7 @@ class SkinnedGeometry extends Geometry {
   // A uniform block written once at creation. Buffer writes are host memory
   // writes, which every later submission sees, unlike texture uploads.
   static gpu.BufferView _staticUniform(ByteData bytes) => gpu.BufferView(
-    gpu.gpuContext.createDeviceBufferWithCopy(bytes),
+    gpu.gpuContext.createDeviceBufferWithCopy(bytes).tracked('geometry'),
     offsetInBytes: 0,
     lengthInBytes: bytes.lengthInBytes,
   );
@@ -2270,7 +2275,7 @@ class SkinnedGeometry extends Geometry {
     }
     final remapBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(remaps),
-    );
+    ).tracked('geometry');
     return _GpuJointPartitions(
       plan,
       [
@@ -2286,7 +2291,7 @@ class SkinnedGeometry extends Geometry {
           : gpu.BufferView(
               gpu.gpuContext.createDeviceBufferWithCopy(
                 ByteData.sublistView(reordered),
-              ),
+              ).tracked('geometry'),
               offsetInBytes: 0,
               lengthInBytes: reordered.lengthInBytes,
             ),

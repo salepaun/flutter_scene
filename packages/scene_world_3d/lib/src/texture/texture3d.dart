@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'data_texture.dart';
 import 'texture2d.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A 3D volumetric GPU texture sampled in a shader as `sampler3D` (or written
 /// from compute as `image3D` / `texture_storage_3d` when created with
@@ -203,7 +204,7 @@ class StorageTexture2D implements TextureSource {
       enableShaderReadUsage: true,
       enableShaderWriteUsage: true,
       mipLevelCount: mipLevelCount,
-    );
+    ).tracked('texture3d');
     return StorageTexture2D._(
       texture,
       format,

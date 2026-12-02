@@ -5,6 +5,7 @@ import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/texture/page_upload.dart';
 import 'package:scene_world_3d/src/text/glyph_raster.dart';
 import 'package:scene_text/scene_text.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Horizontal subpixel positions per pixel the atlas rasterizes.
 const int kAtlasPhases = 4;
@@ -84,7 +85,7 @@ final class AtlasPage {
     kAtlasPageSize,
     format: gpu.PixelFormat.r8UNormInt,
     enableRenderTargetUsage: false,
-  );
+  ).tracked('glyph_atlas');
 }
 
 /// Glyphs rasterized with exact area coverage at fixed pixel sizes and

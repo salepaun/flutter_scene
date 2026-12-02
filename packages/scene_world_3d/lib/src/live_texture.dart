@@ -6,6 +6,7 @@ import 'package:scene_world_3d/src/material/environment.dart';
 import 'package:scene_world_3d/src/material/material.dart'
     show notifyMaterialMutated;
 import 'package:scene_world_3d/src/texture/texture2d.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A push-updated live [TextureSource] fed by caller-supplied [gpu.HostImage]s
 /// (`dart:ui` `Image` under Flutter, `ImageBitmap` on a plain web page).
@@ -241,7 +242,7 @@ class LiveTexture extends SceneNotifier implements TextureSource {
       height,
       mipLevelCount: finalMipLevels,
       enableRenderTargetUsage: finalWantMips,
-    );
+    ).tracked('live_texture');
     try {
       uploaded.overwrite(bytes);
     } catch (_) {

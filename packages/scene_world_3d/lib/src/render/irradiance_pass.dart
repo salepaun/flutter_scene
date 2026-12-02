@@ -16,6 +16,7 @@ import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// The scene-owned GPU state of the irradiance field: the atlas the lit
 /// shader samples, the ping-ponged blend history, and the feed's
@@ -58,7 +59,7 @@ class IrradianceFieldState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('irradiance_pass');
   }
 
   /// This frame's layout, or null before the first update.
@@ -230,7 +231,7 @@ class IrradianceFieldState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('irradiance_pass');
     _historyA = create(layout.atlasWidth, layout.atlasHeight);
     _historyB = create(layout.atlasWidth, layout.atlasHeight);
     _sampled = create(layout.atlasWidth, layout.atlasHeight);
@@ -283,7 +284,7 @@ final gpu.DeviceBuffer _fullscreenBuffer = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('irradiance_pass');
 final gpu.BufferView _fullscreenView = gpu.BufferView(
   _fullscreenBuffer,
   offsetInBytes: 0,

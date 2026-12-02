@@ -27,6 +27,7 @@ import 'package:scene_world_3d/src/scene_encoder.dart'
     show currentSceneEncoderViewport;
 import 'package:scene_world_3d/src/text/color_glyph_cache.dart';
 import 'package:scene_world_3d/src/text/curve_glyph_cache.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Floats in one glyph record: axes, origin, color, extents and glyph, a
 /// vec4 each, as `flutter_scene_text.vert` reads them.
@@ -397,10 +398,10 @@ class TextGlyphGeometry extends Geometry {
     final indices = Uint16List.fromList([0, 1, 2, 2, 1, 3]);
     final vertices = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(corners),
-    );
+    ).tracked('text_glyphs');
     final indexBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(indices),
-    );
+    ).tracked('text_glyphs');
     return _quad = (
       vertices: gpu.BufferView(
         vertices,

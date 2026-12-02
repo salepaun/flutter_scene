@@ -15,6 +15,7 @@ import 'package:scene_world_3d/src/render/sky_bake.dart';
 import 'package:scene_world_3d/src/skybox.dart';
 import 'package:scene_core/src/gpu/shared/half_float.dart';
 import 'package:vector_math/vector_math.dart';
+import '../gpu_memory.dart';
 
 /// A source of image-based lighting: diffuse irradiance plus prefiltered
 /// specular radiance, both derived from an equirectangular environment.
@@ -342,7 +343,7 @@ base class EnvironmentMap {
       textureType: gpu.TextureType.textureCube,
       mipLevelCount: kPrefilterBandCount,
       enableRenderTargetUsage: false,
-    );
+    ).tracked('environment');
     for (var mip = 0; mip < decoded.mips.length; mip++) {
       final faces = decoded.mips[mip];
       for (var face = 0; face < faces.length; face++) {
@@ -367,7 +368,7 @@ base class EnvironmentMap {
       decoded.height,
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: false,
-    );
+    ).tracked('environment');
     texture.overwrite(ByteData.sublistView(decoded.pixels));
     return (texture, decoded.diffuseSphericalHarmonics);
   }
@@ -590,7 +591,7 @@ base class EnvironmentMap {
       height,
       format: gpu.PixelFormat.r16g16b16a16Float,
       mipLevelCount: mipCount,
-    );
+    ).tracked('environment');
     texture.overwrite(
       ByteData.sublistView(floatPixelsToHalf(pixels)),
       mipLevel: 0,
@@ -672,7 +673,7 @@ base class EnvironmentMap {
       gpu.StorageMode.hostVisible,
       _studioEnvWidth,
       _studioEnvHeight,
-    )..overwrite(ByteData.sublistView(pixels));
+    ).tracked('environment')..overwrite(ByteData.sublistView(pixels));
     final radianceFill = _buildRadiance(radianceTexture);
     return EnvironmentMap._(
       radianceFill.texture,
@@ -1128,7 +1129,7 @@ base class EnvironmentMap {
       kDiffuseShCoefficientCount,
       1,
       format: gpu.PixelFormat.r16g16b16a16Float,
-    );
+    ).tracked('environment');
     texture.overwrite(ByteData.sublistView(half));
     return texture;
   }

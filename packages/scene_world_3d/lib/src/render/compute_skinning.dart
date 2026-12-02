@@ -9,6 +9,7 @@ import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:scene_world_3d/src/render/render_scene.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/skin.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Whether skinned meshes may be skinned by a compute pass. Off draws every
 /// skinned mesh through the vertex shader, which renders the same.
@@ -313,7 +314,7 @@ final class _SkinBuffers {
     _uploadedDispatch = dispatch;
     final buffer = _buffers.acquire(
       () =>
-          gpu.gpuContext.createDeviceBuffer(gpu.StorageMode.hostVisible, bytes),
+          gpu.gpuContext.createDeviceBuffer(gpu.StorageMode.hostVisible, bytes).tracked('compute_skinning'),
     );
     if (jointCount > 0) {
       final floats = skin.currentJointMatrices;
@@ -342,7 +343,7 @@ final class _ItemOutputs {
       () => gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.devicePrivate,
         bytes,
-      ),
+      ).tracked('compute_skinning'),
     );
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: bytes);
   }

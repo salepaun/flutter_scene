@@ -4,6 +4,7 @@ import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/texture/page_upload.dart';
 import 'package:scene_world_3d/src/text/glyph_curves.dart';
 import 'package:scene_text/scene_text.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// The most rows of [kGlyphDataWidth] texels a glyph data page holds: 8 MB
 /// of RGBA float, a height every device takes.
@@ -88,7 +89,7 @@ final class GlyphDataPage {
         rows,
         format: gpu.PixelFormat.r32g32b32a32Float,
         enableRenderTargetUsage: false,
-      );
+      ).tracked('curve_glyph_cache');
       upload = _upload = PageUpload(kGlyphDataWidth, rows, 16);
     } else if (_used > _marked) {
       final first = _marked ~/ kGlyphDataWidth;

@@ -12,6 +12,7 @@ import 'package:scene_world_3d/src/render/render_profile.dart';
 import 'package:scene_world_3d/src/texture/texture_registry.dart'
     show gpuTextureBytes;
 import 'package:scene_world_3d/src/render/render_stats.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A typed scratch store passed between [RenderPass]es within a single
 /// frame.
@@ -432,7 +433,7 @@ class TransientTexturePool {
       format: descriptor.format,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: descriptor.enableShaderReadUsage,
-    );
+    ).tracked('render_graph');
     statesExternalBytes(texture, gpuTextureBytes(texture));
     return texture;
   }

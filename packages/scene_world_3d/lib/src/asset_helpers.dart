@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:scene_core/src/base/assets.dart';
 import 'package:scene_core/src/base/host.dart';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Uploads a decoded host image to a GPU texture.
 ///
@@ -30,7 +31,7 @@ Future<gpu.Texture> textureFromHostImage(gpu.HostImage image) async {
     gpu.StorageMode.hostVisible,
     width,
     height,
-  );
+  ).tracked('asset_helpers');
   texture.overwrite(byteData);
   return texture;
 }

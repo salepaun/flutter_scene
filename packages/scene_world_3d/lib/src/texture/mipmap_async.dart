@@ -38,7 +38,7 @@ Future<({List<MipLevel> levels, bool alpha})> generateMipChainWithAlphaAsync(
   int height,
   TextureContent content, {
   bool mipmaps = true,
-}) => compute(_generateMipChainWithAlpha, (
+}) => computeOrSlice(_generateMipChainWithAlpha, (
   pixels: pixels,
   width: width,
   height: height,

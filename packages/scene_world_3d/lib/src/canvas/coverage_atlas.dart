@@ -18,6 +18,7 @@ import 'package:scene_world_3d/src/render/frame_transients.dart'
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_core/src/base/geometry.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Pixels along each side of a coverage atlas page.
 const int kCoverageAtlasPageSize = 1024;
@@ -70,7 +71,7 @@ final class CoverageAtlasPage {
     format: gpu.PixelFormat.r16g16b16a16Float,
     enableRenderTargetUsage: true,
     enableShaderReadUsage: true,
-  );
+  ).tracked('coverage_atlas');
 
   (int, int)? _place(int width, int height) {
     for (var i = 0; i < _shelves.length; i++) {
@@ -287,7 +288,7 @@ final class CoverageAtlas {
       final edges = Float32List.fromList(page._edges);
       final buffer = gpu.gpuContext.createDeviceBufferWithCopy(
         ByteData.sublistView(edges),
-      );
+      ).tracked('coverage_atlas');
       pass.bindVertexBuffer(
         gpu.BufferView(
           buffer,
@@ -301,7 +302,7 @@ final class CoverageAtlas {
         ..[1] = kCoverageAtlasPageSize.toDouble();
       final info = gpu.gpuContext.createDeviceBufferWithCopy(
         ByteData.sublistView(_info),
-      );
+      ).tracked('coverage_atlas');
       pass.bindUniform(
         vertex.cachedUniformSlot('CoverageInfo'),
         gpu.BufferView(info, offsetInBytes: 0, lengthInBytes: 16),
@@ -321,7 +322,7 @@ final class CoverageAtlas {
     ]);
     final buffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(corners),
-    );
+    ).tracked('coverage_atlas');
     return _quad = gpu.BufferView(
       buffer,
       offsetInBytes: 0,

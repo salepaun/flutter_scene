@@ -17,6 +17,7 @@ import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:scene_core/src/base/geometry.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Draws the overlay canvas layers over the display image, after
 /// anti-aliasing, in layer order with each layer's content in its own order.
@@ -55,7 +56,7 @@ class CanvasOverlayPass extends RenderGraphPass {
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    ),
+    ).tracked('canvas_overlay_pass'),
     offsetInBytes: 0,
     lengthInBytes: 6 * 2 * 4,
   );

@@ -27,6 +27,7 @@ import 'package:scene_world_3d/src/shaders.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 // Two triangles of NDC positions covering the screen (6 vec2s).
 gpu.BufferView _fullscreenQuad() {
@@ -38,7 +39,7 @@ gpu.BufferView _fullscreenQuad() {
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('ssr_pass');
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: 6 * 2 * 4);
   }();
 }

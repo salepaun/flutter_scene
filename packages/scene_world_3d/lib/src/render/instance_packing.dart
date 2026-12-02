@@ -3,6 +3,7 @@ import 'package:scene_core/src/base/foundation.dart';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
 import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:vector_math/vector_math.dart';
+import '../gpu_memory.dart';
 
 /// Reusable storage for instance data copied into transient GPU buffers.
 class InstancePackingScratch {
@@ -939,7 +940,10 @@ void _ensureSharedIdentityInstanceBuffer() {
   if (existing != null && existing.isValid) {
     gpu.gpuHost.releaseBuffer(existing);
   }
-  final buffer = gpu.createGeometryBuffers(_kIdentityDataBytes, 0).vertex;
+  final buffer = gpu
+      .createGeometryBuffers(_kIdentityDataBytes, 0)
+      .vertex
+      .tracked('instance_packing');
   gpu.writeGeometryData(
     buffer,
     kIdentityInstanceRecord,
@@ -1198,7 +1202,7 @@ class _RetainedInstances implements RetainedRingWriter<gpu.BufferView> {
   gpu.BufferView allocate() {
     final bytes = ByteData.sublistView(records);
     return gpu.BufferView(
-      gpu.gpuContext.createDeviceBufferWithCopy(bytes),
+      gpu.gpuContext.createDeviceBufferWithCopy(bytes).tracked('instance_packing'),
       offsetInBytes: 0,
       lengthInBytes: bytes.lengthInBytes,
     );

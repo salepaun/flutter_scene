@@ -4,6 +4,7 @@ import 'package:scene_core/src/base/geometry.dart';
 import 'package:scene_core/src/base/foundation.dart';
 import 'package:scene_core/src/gpu/external_targets.dart' as targets;
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// A color target the caller owns, which a `RenderView` renders into through
 /// `Scene.renderViewsToTargets`.
@@ -50,7 +51,7 @@ class ExternalRenderTarget {
          height,
          enableRenderTargetUsage: true,
          enableShaderReadUsage: true,
-       );
+       ).tracked('external_render_target');
 
   /// Wraps a platform object the active backend can draw into, through
   /// `wrapExternalColorTarget` (see that function for what each backend

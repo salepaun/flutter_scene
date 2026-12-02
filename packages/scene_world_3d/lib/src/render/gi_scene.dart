@@ -11,6 +11,7 @@ import 'package:scene_world_3d/src/render/gi_bvh.dart';
 import 'package:scene_world_3d/src/render/punctual_lights.dart';
 import 'package:scene_world_3d/src/render/render_scene.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Floats per instance record: the world-to-object rows, then the bottom
 /// level's first node and triangle, the material, and the mirror sign.
@@ -323,7 +324,7 @@ class GiScene {
     }
 
     gpu.DeviceBuffer upload(TypedData data) =>
-        gpu.gpuContext.createDeviceBufferWithCopy(ByteData.sublistView(data));
+        gpu.gpuContext.createDeviceBufferWithCopy(ByteData.sublistView(data)).tracked('gi_scene');
     blasNodes = upload(nodes);
     blasTriangles = upload(triangles);
     corners = upload(cornerData);

@@ -15,6 +15,7 @@ import 'package:scene_world_3d/src/skybox.dart';
 import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:scene_world_3d/src/render/planar_reflection.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 // Two triangles of NDC positions covering the whole render target (6 vec2s).
 final gpu.DeviceBuffer _fullscreenQuad = gpu.gpuContext
@@ -25,7 +26,7 @@ final gpu.DeviceBuffer _fullscreenQuad = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('skybox_encoder');
 final gpu.BufferView _fullscreenQuadView = gpu.BufferView(
   _fullscreenQuad,
   offsetInBytes: 0,

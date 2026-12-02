@@ -20,6 +20,7 @@ import 'package:scene_world_3d/src/render/canvas_world_encoding.dart'
 import 'package:scene_world_3d/src/scene_encoder.dart'
     show deferredPipelineBuilds, resolvePipeline;
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Render-graph blackboard key under which [ShadowPass] publishes the shadow
 /// map atlas (a depth-in-`.r` fp32 texture). The downstream scene pass reads it
@@ -247,7 +248,7 @@ class ShadowPass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('shadow_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,
@@ -560,7 +561,7 @@ class ShadowPass extends RenderGraphPass {
         _layout.cascadeResolution,
         _layout.cascadeResolution,
         format: gpu.PixelFormat.r32Float,
-      );
+      ).tracked('shadow_pass');
       // Every refresh clears it, so one texture serves all the tiles.
       final depth = plan.cache.tileDepth ??= gpu.gpuContext.createTexture(
         gpu.StorageMode.deviceTransient,
@@ -569,7 +570,7 @@ class ShadowPass extends RenderGraphPass {
         format: gpu.gpuContext.defaultDepthStencilFormat,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: false,
-      );
+      ).tracked('shadow_pass');
       final target = gpu.RenderTarget.singleColor(
         gpu.ColorAttachment(
           texture: entry.tile!,
@@ -620,7 +621,7 @@ class ShadowPass extends RenderGraphPass {
         res,
         res,
         format: gpu.PixelFormat.r32Float,
-      );
+      ).tracked('shadow_pass');
       final depth = spotPlan.cache.tileDepths[res] ??= gpu.gpuContext
           .createTexture(
             gpu.StorageMode.deviceTransient,
@@ -629,7 +630,7 @@ class ShadowPass extends RenderGraphPass {
             format: gpu.gpuContext.defaultDepthStencilFormat,
             enableRenderTargetUsage: true,
             enableShaderReadUsage: false,
-          );
+          ).tracked('shadow_pass');
       final commandBuffer = context.beginCommandBuffer();
       final renderPass = commandBuffer.createRenderPass(
         gpu.RenderTarget.singleColor(

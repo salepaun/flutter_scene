@@ -32,6 +32,7 @@ import 'package:scene_world_3d/src/render/frame_transients.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/engine_shader_libraries.dart';
 import 'package:scene_world_3d/src/material/material_blending.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 int _sceneInputsRevision = 0;
 
@@ -151,7 +152,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_whitePlaceholderTexture == null) {
       throw Exception('Failed to create white placeholder texture.');
     }
@@ -180,7 +181,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     texture.overwrite(Uint32List.fromList(<int>[0]).buffer.asByteData());
     _transparentPlaceholderTexture = texture;
     return texture;
@@ -201,7 +202,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_normalPlaceholderTexture == null) {
       throw Exception('Failed to create normal placeholder texture.');
     }
@@ -230,7 +231,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_blackPlaceholderTexture == null) {
       throw Exception('Failed to create black placeholder texture.');
     }

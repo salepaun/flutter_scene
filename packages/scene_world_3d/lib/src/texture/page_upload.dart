@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:scene_core/src/base/foundation.dart' show internal;
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 import 'package:scene_world_3d/src/render/frame_transients.dart'
     show rendererSubmissions;
 
@@ -111,7 +112,7 @@ void uploadPages(List<(PageUpload, Uint8List, gpu.Texture)> pages) {
   // Filled before the copies are encoded, since a backend may run each copy
   // as it encodes.
   final buffer =
-      gpu.gpuContext.createDeviceBuffer(gpu.StorageMode.hostVisible, total)
+      gpu.gpuContext.createDeviceBuffer(gpu.StorageMode.hostVisible, total).tracked('page_upload')
         ..overwrite(ByteData.sublistView(staging))
         ..flush();
   final commands = gpu.gpuContext.createCommandBuffer();

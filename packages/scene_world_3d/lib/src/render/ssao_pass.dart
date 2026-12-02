@@ -20,6 +20,7 @@ import 'package:scene_world_3d/src/material/material.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:vector_math/vector_math.dart';
 import 'package:scene_world_3d/src/render/uniform_slots.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// Render-graph blackboard key under which [SsaoBlurPass] publishes the
 /// final ambient-occlusion texture (occlusion factor in `.r`, 1 =
@@ -101,7 +102,7 @@ gpu.BufferView _fullscreenQuad() {
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('ssao_pass');
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: 6 * 2 * 4);
   }();
 }
@@ -685,7 +686,7 @@ class SceneColorHistoryPass extends RenderGraphPass {
         format: gpu.PixelFormat.r16g16b16a16Float,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: true,
-      );
+      ).tracked('ssao_pass');
     }
     final commandBuffer = context.beginCommandBuffer();
     final renderPass = commandBuffer.createRenderPass(

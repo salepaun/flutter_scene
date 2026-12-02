@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:scene_core/src/base/foundation.dart';
 import 'package:scene_core/src/gpu/gpu.dart' as gpu;
+import 'package:scene_world_3d/src/gpu_memory.dart';
 // Whether GPU commands execute while passes are encoded (the WebGL2 backend)
 // rather than after submission. Decides the default transients strategy.
 import 'package:scene_world_3d/src/render/transients_execution_native.dart'
@@ -398,11 +399,16 @@ class ImmediatePoolTransients implements FrameTransients {
 
   gpu.DeviceBuffer _createBuffer(int length) {
     buffersCreated++;
-    if (vertexData) return gpu.createGeometryBuffers(length, 0).vertex;
+    if (vertexData) {
+      return gpu
+          .createGeometryBuffers(length, 0)
+          .vertex
+          .tracked('frame_transients');
+    }
     return gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       length,
-    );
+    ).tracked('frame_transients');
   }
 
   void _onBeforeSubmit(int id) {
@@ -663,7 +669,10 @@ class TransientArena implements FrameTransients {
     buffersCreated++;
     // Unshadowed on WebGPU (staging already lives in [_staging]); plain
     // host-visible DeviceBuffer on native backends.
-    final device = gpu.createGeometryBuffers(length, 0).vertex;
+    final device = gpu
+        .createGeometryBuffers(length, 0)
+        .vertex
+        .tracked('frame_transients');
     return _TransientBlock(device, length, oversize)..lastUsed = _frame;
   }
 

@@ -22,6 +22,7 @@ import 'package:scene_world_3d/src/text/glyph_atlas.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'package:scene_core/src/base/geometry.dart';
 import 'package:scene_world_3d/src/canvas/canvas_types.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// The fixed-function blend for [mode] over premultiplied color, or null
 /// when fixed-function blending cannot reproduce it exactly.
@@ -407,7 +408,7 @@ final class CanvasEncoder {
     ]);
     final buffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(corners),
-    );
+    ).tracked('canvas_encoder');
     return _quad = gpu.BufferView(
       buffer,
       offsetInBytes: 0,
@@ -1011,7 +1012,7 @@ final class CanvasEncoder {
           0,
           records.slotCount * kQuadRecordFloats,
         );
-        final buffer = gpu.gpuContext.createDeviceBufferWithCopy(bytes);
+        final buffer = gpu.gpuContext.createDeviceBufferWithCopy(bytes).tracked('canvas_encoder');
         return upload.retained = gpu.BufferView(
           buffer,
           offsetInBytes: 0,

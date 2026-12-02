@@ -18,6 +18,7 @@ import 'package:scene_world_3d/src/render/uniform_slots.dart';
 import 'package:scene_world_3d/src/scene_encoder.dart' show resolvePipeline;
 import 'package:scene_world_3d/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:scene_world_3d/src/gpu_memory.dart';
 
 /// How many times each frame's trace is dispatched, so a test can read its
 /// GPU cost off the difference in completion times.
@@ -121,11 +122,11 @@ class IrradianceTraceState {
     _bounceReady = false;
     _resetStates = true;
     gpu.DeviceBuffer zeroed(int bytes) =>
-        gpu.gpuContext.createDeviceBufferWithCopy(ByteData(bytes));
+        gpu.gpuContext.createDeviceBufferWithCopy(ByteData(bytes)).tracked('irradiance_trace');
     _rays = gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.devicePrivate,
       layout.probeCount * kTracedRaysPerProbe * 16,
-    );
+    ).tracked('irradiance_trace');
     // Rows a budget leaves unscheduled are copied too, so start them zeroed.
     _irradianceTexels = zeroed(
       layout.injectionIrradianceWidth * layout.injectionIrradianceHeight * 8,
@@ -188,7 +189,7 @@ final class _Ring {
       buffer = _buffers[slot] = gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.hostVisible,
         math.max(256, data.lengthInBytes * 2),
-      );
+      ).tracked('irradiance_trace');
     }
     buffer.overwrite(ByteData.sublistView(data));
     return gpu.BufferView(
@@ -235,7 +236,7 @@ final gpu.DeviceBuffer _fullscreenBuffer = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('irradiance_trace');
 
 /// Feeds the irradiance field by tracing: each scheduled probe shoots
 /// [kTracedRaysPerProbe] rays against the scene in a compute pass, a probe
@@ -682,7 +683,7 @@ class IrradianceTracePass extends RenderGraphPass {
         format: gpu.PixelFormat.r16g16b16a16Float,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: true,
-      );
+      ).tracked('irradiance_trace');
     }
     final commandBuffer = gpu.gpuContext.createCommandBuffer();
     final renderPass = commandBuffer.createRenderPass(
