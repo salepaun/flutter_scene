@@ -14,6 +14,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 // Two triangles of NDC positions covering the screen (6 vec2s).
 gpu.BufferView _fullscreenQuad() {
@@ -25,7 +26,7 @@ gpu.BufferView _fullscreenQuad() {
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('ssr_pass');
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: 6 * 2 * 4);
   }();
 }

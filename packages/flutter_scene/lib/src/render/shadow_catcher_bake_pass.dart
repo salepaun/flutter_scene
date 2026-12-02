@@ -20,6 +20,7 @@ import 'package:flutter_scene/src/render/shadow_pass.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Refreshes the footprint shadow caches of baked-mode [ShadowCatcherMaterial]
 /// items, right after the shadow atlas renders so the scene pass samples a
@@ -75,7 +76,7 @@ class ShadowCatcherBakePass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('shadow_catcher_bake_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,
@@ -278,7 +279,7 @@ class ShadowCatcherBakePass extends RenderGraphPass {
       resolution,
       resolution,
       format: gpu.PixelFormat.r8g8b8a8UNormInt,
-    );
+    ).tracked('shadow_catcher_bake_pass');
     _encodeBlur(context, footprint, intermediate, Vector2(1.0, 0.0));
     _encodeBlur(context, intermediate, cache, Vector2(0.0, 1.0));
 

@@ -17,6 +17,7 @@ import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 final gpu.SamplerOptions _nearestClamp = gpu.SamplerOptions(
   minFilter: gpu.MinMagFilter.nearest,
@@ -41,7 +42,7 @@ final gpu.DeviceBuffer _taaFullscreenBuffer = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('taa_pass');
 final gpu.BufferView _taaFullscreenView = gpu.BufferView(
   _taaFullscreenBuffer,
   offsetInBytes: 0,
@@ -78,7 +79,7 @@ class TaaHistoryState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('taa_pass');
     _historyB = gpu.gpuContext.createTexture(
       gpu.StorageMode.devicePrivate,
       width,
@@ -86,7 +87,7 @@ class TaaHistoryState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('taa_pass');
     _previousLinearDepth = gpu.gpuContext.createTexture(
       gpu.StorageMode.devicePrivate,
       width,
@@ -94,7 +95,7 @@ class TaaHistoryState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('taa_pass');
     _historyIsA = true;
     _hasHistory = false;
   }

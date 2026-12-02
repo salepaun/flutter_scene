@@ -14,6 +14,7 @@ import 'package:flutter_scene/src/render/custom_render_pass.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/irradiance_field.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Packs the engine lighting half of the shared `FragInfo` uniform block and
 /// binds the image-based-lighting and shadow samplers.
@@ -434,7 +435,7 @@ class EngineLightingUniforms {
   static gpu.BufferView _layoutFlagBuffer(double mip) {
     final buffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(Float32List(4)..[0] = mip),
-    );
+    ).tracked('engine_lighting');
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: 16);
   }
 

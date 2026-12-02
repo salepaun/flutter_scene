@@ -6,6 +6,7 @@ import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 // Fullscreen NDC quad (6 vec2s).
 final gpu.DeviceBuffer _quad = gpu.gpuContext.createDeviceBufferWithCopy(
@@ -15,7 +16,7 @@ final gpu.DeviceBuffer _quad = gpu.gpuContext.createDeviceBufferWithCopy(
       -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
     ]),
   ),
-);
+).tracked('sh_composite');
 final gpu.BufferView _quadView = gpu.BufferView(
   _quad,
   offsetInBytes: 0,

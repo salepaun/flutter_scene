@@ -14,6 +14,7 @@ import 'package:flutter_scene/src/render/light_culling.dart';
 import 'package:flutter_scene/src/render/point_shadow.dart';
 import 'package:flutter_scene/src/render/render_scene.dart';
 import 'package:flutter_scene/src/render/spot_shadow.dart';
+import '../gpu_memory.dart';
 
 /// The per-object punctual light budget: how many lights the per-object
 /// culling path lists for a single item (the fallback for light-channel-mask
@@ -179,7 +180,7 @@ class _TextureRing {
       width,
       height,
       format: gpu.PixelFormat.r32g32b32a32Float,
-    );
+    ).tracked('punctual_lights');
   }
 
   bool get isEmpty => _ring.every((texture) => texture == null);

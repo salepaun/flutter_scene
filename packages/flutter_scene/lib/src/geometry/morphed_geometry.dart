@@ -27,6 +27,7 @@ import 'package:flutter_scene/src/importer/constants.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Unskinned geometry with morph targets.
 ///
@@ -336,7 +337,7 @@ mixin _MorphBlending on Geometry {
       packing.width,
       packing.height,
       format: gpu.PixelFormat.r32g32b32a32Float,
-    );
+    ).tracked('morphed_geometry');
     texture.overwrite(ByteData.sublistView(texels));
     return texture;
   }

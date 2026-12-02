@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
+import 'gpu_memory.dart';
 
 /// When a [WidgetTexture] (or a `WidgetComponent`) re-captures its child.
 /// {@category Widgets}
@@ -106,7 +107,7 @@ class WidgetTextureController extends ChangeNotifier {
         format: gpu.PixelFormat.r8g8b8a8UNormInt,
         enableRenderTargetUsage: false,
         enableShaderWriteUsage: false,
-      );
+      ).tracked('widget_texture');
       _texture = texture;
     }
     texture.overwrite(bytes);

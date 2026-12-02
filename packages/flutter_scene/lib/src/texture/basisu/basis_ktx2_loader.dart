@@ -19,6 +19,7 @@ import 'package:flutter_scene/src/texture/ktx2/ktx2.dart';
 import 'package:flutter_scene/src/texture/ktx2_image.dart';
 import 'package:flutter_scene/src/texture/mipmap.dart';
 import 'package:flutter_scene/src/texture/texture2d.dart';
+import '../../gpu_memory.dart';
 
 /// One decode request: a standard KTX2 file plus the mip downsample content
 /// for a base-only file whose chain the engine generates.
@@ -145,7 +146,7 @@ gpu.Texture uploadStandardKtx2(StandardKtx2Decoded decoded) {
     mipLevelCount: levels.length,
     enableRenderTargetUsage: false,
     enableShaderWriteUsage: false,
-  );
+  ).tracked('basis_ktx2_loader');
   for (var level = 0; level < levels.length; level++) {
     texture.overwrite(
       ByteData.sublistView(levels[level].pixels),

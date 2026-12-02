@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
+import 'gpu_memory.dart';
 
 /// Uploads a decoded `dart:ui` [ui.Image] to a Flutter GPU texture.
 ///
@@ -33,7 +34,7 @@ Future<gpu.Texture> gpuTextureFromImage(ui.Image image) async {
     gpu.StorageMode.hostVisible,
     image.width,
     image.height,
-  );
+  ).tracked('asset_helpers');
   texture.overwrite(byteData);
 
   return texture;

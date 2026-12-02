@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
 import 'package:flutter_scene/src/material/dfg_lut_data.dart';
+import '../gpu_memory.dart';
 
 /// Builds the split-sum "environment BRDF" (DFG) lookup texture used by the PBR
 /// specular image-based lighting: for each `(n·v, roughness)` it stores the
@@ -88,7 +89,7 @@ gpu.Texture buildBrdfLutTexture({
     width,
     size,
     format: gpu.PixelFormat.r16g16b16a16Float,
-  );
+  ).tracked('dfg_lut');
   texture.overwrite(ByteData.sublistView(halfData));
   return texture;
 }

@@ -18,6 +18,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/depth_raster.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// [data] as a [ByteData], without copying when it already is one.
 ///
@@ -91,7 +92,7 @@ class GeometryBufferArena {
         gpu.gpuContext.createDeviceBuffer(
           gpu.StorageMode.hostVisible,
           capacity,
-        ),
+        ).tracked('geometry'),
       );
       _blocks.add(block);
     }
@@ -405,7 +406,7 @@ abstract class Geometry {
       buffer = _defaultBuffers[fill.index] = gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.hostVisible,
         capacity,
-      )..overwrite(ByteData.sublistView(floats));
+      ).tracked('geometry')..overwrite(ByteData.sublistView(floats));
       _defaultBufferBytes[fill.index] = capacity;
     }
     return gpu.BufferView(buffer, offsetInBytes: 0, lengthInBytes: size);
@@ -473,7 +474,7 @@ abstract class Geometry {
     final buffer = gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       bytes.lengthInBytes,
-    );
+    ).tracked('geometry');
     buffer.overwrite(bytes);
     _resolved.clear();
     _customAttributes[name] = (
@@ -551,7 +552,7 @@ abstract class Geometry {
       _vertexCount,
     );
     if (edges.count == 0) return null;
-    final buffer = gpu.gpuContext.createDeviceBufferWithCopy(edges.bytes);
+    final buffer = gpu.gpuContext.createDeviceBufferWithCopy(edges.bytes).tracked('geometry');
     return (
       view: gpu.BufferView(
         buffer,

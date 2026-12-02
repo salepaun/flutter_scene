@@ -15,6 +15,7 @@ import 'package:flutter_scene/src/render/object_filter.dart';
 import 'package:flutter_scene/src/render/render_layers.dart';
 import 'package:flutter_scene/src/render/render_scene.dart';
 import 'package:flutter_scene/src/render/viewport_camera.dart';
+import 'gpu_memory.dart';
 
 /// Two surfaces whose visible winner changes when the depth mapping changes
 /// by an amount too small to move anything on screen: surfaces that flicker
@@ -352,7 +353,7 @@ Future<DepthConflictReport> probeDepthConflicts({
     height,
     format: camera.raster.depthStencilFormat,
     enableRenderTargetUsage: true,
-  );
+  ).tracked('depth_conflicts');
 
   // Every image is drawn before any is read back, so they all see one
   // scene: an animation or camera update that runs while the readbacks
@@ -369,7 +370,7 @@ Future<DepthConflictReport> probeDepthConflicts({
       format: gpu.PixelFormat.r8g8b8a8UNormInt,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('depth_conflicts');
     ids.draw(
       target: target,
       depth: depth,

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:vector_math/vector_math.dart';
+import '../gpu_memory.dart';
 
 /// Reusable storage for instance data copied into transient GPU buffers.
 class InstancePackingScratch {
@@ -993,7 +994,7 @@ bool? bindRetainedInstanceData(
     }
     final bytes = ByteData.sublistView(packedWorldData);
     view = entry.view = gpu.BufferView(
-      gpu.gpuContext.createDeviceBufferWithCopy(bytes),
+      gpu.gpuContext.createDeviceBufferWithCopy(bytes).tracked('instance_packing'),
       offsetInBytes: 0,
       lengthInBytes: bytes.lengthInBytes,
     );

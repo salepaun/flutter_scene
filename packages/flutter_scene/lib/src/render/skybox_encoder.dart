@@ -14,6 +14,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/skybox.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 // Two triangles of NDC positions covering the whole render target (6 vec2s).
 final gpu.DeviceBuffer _fullscreenQuad = gpu.gpuContext
@@ -24,7 +25,7 @@ final gpu.DeviceBuffer _fullscreenQuad = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('skybox_encoder');
 final gpu.BufferView _fullscreenQuadView = gpu.BufferView(
   _fullscreenQuad,
   offsetInBytes: 0,

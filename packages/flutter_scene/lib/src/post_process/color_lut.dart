@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show internal, visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
+import '../gpu_memory.dart';
 
 /// A parsed `.cube` table: the cube edge length and the red-fastest values.
 typedef CubeTable = ({int size, Float32List values});
@@ -112,7 +113,7 @@ class ColorLut {
       gpu.StorageMode.hostVisible,
       table.size * table.size,
       table.size,
-    );
+    ).tracked('color_lut');
     texture.overwrite(ByteData.sublistView(bytes));
     return ColorLut._(texture, table.size);
   }

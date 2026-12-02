@@ -11,6 +11,7 @@ import 'package:flutter_scene/src/render/radiance_layout.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/gpu/raster_sync.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 // The layout constants and the cube face bases live in radiance_layout.dart so
 // the pure-Dart importer can share them without pulling in the GPU.
@@ -34,7 +35,7 @@ final gpu.DeviceBuffer _fullscreenQuad = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('env_prefilter');
 final gpu.BufferView _fullscreenQuadView = gpu.BufferView(
   _fullscreenQuad,
   offsetInBytes: 0,
@@ -106,7 +107,7 @@ gpu.Texture createRadianceCubeTexture({int size = kRadianceCubeSize}) =>
       mipLevelCount: kPrefilterBandCount,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('env_prefilter');
 
 /// Prefilters an equirectangular radiance source into a roughness-mip cubemap
 /// (mip `i` = perceptual roughness `i/(kPrefilterBandCount-1)`), sampled at
@@ -481,7 +482,7 @@ gpu.Texture createPrefilterAtlasTexture({bool mipLayout = false}) {
       mipLevelCount: kPrefilterBandCount,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('env_prefilter');
   }
   return gpu.gpuContext.createTexture(
     gpu.StorageMode.devicePrivate,
@@ -490,7 +491,7 @@ gpu.Texture createPrefilterAtlasTexture({bool mipLayout = false}) {
     format: gpu.PixelFormat.r16g16b16a16Float,
     enableRenderTargetUsage: true,
     enableShaderReadUsage: true,
-  );
+  ).tracked('env_prefilter');
 }
 
 /// Prefilters a single roughness [band] of [atlas] from [sourceEquirect],

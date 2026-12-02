@@ -12,6 +12,7 @@ import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:vector_math/vector_math.dart' show Vector4;
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Quality settings for SMAA anti-aliasing. Active when
 /// `Scene.antiAliasingMode` is `AntiAliasingMode.smaa`. The defaults mirror
@@ -85,7 +86,7 @@ class SmaaPass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('smaa_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,
@@ -193,7 +194,7 @@ class SmaaPass extends RenderGraphPass {
       width,
       height,
       format: gpu.PixelFormat.r8g8b8a8UNormInt,
-    );
+    ).tracked('smaa_pass');
     texture.overwrite(ByteData.sublistView(rgba));
     return texture;
   }

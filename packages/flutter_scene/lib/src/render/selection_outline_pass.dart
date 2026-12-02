@@ -16,6 +16,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Render-graph blackboard key for the selection mask: highlighted objects
 /// drawn flat in their highlight color (coverage in alpha), everything else 0.
@@ -135,7 +136,7 @@ class SelectionOutlinePass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('selection_outline_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,

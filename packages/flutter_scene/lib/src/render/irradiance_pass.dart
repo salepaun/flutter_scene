@@ -16,6 +16,7 @@ import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// The scene-owned GPU state of the irradiance field: the atlas the lit
 /// shader samples, the ping-ponged blend history, and the scatter
@@ -148,7 +149,7 @@ class IrradianceFieldState {
       format: gpu.PixelFormat.r16g16b16a16Float,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('irradiance_pass');
     _historyA = create(layout.atlasWidth, layout.atlasHeight);
     _historyB = create(layout.atlasWidth, layout.atlasHeight);
     _sampled = create(layout.atlasWidth, layout.atlasHeight);
@@ -194,7 +195,7 @@ class IrradianceFieldState {
       }
       _instanceBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
         ByteData.sublistView(indices),
-      );
+      ).tracked('irradiance_pass');
       _instanceCapacity = capacity;
     }
     return gpu.BufferView(
@@ -213,7 +214,7 @@ final gpu.DeviceBuffer _quadBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       0.0, 1.0, 1.0, 0.0, 1.0, 1.0, //
     ]),
   ),
-);
+).tracked('irradiance_pass');
 final gpu.BufferView _quadView = gpu.BufferView(
   _quadBuffer,
   offsetInBytes: 0,
@@ -229,7 +230,7 @@ final gpu.DeviceBuffer _fullscreenBuffer = gpu.gpuContext
           -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
         ]),
       ),
-    );
+    ).tracked('irradiance_pass');
 final gpu.BufferView _fullscreenView = gpu.BufferView(
   _fullscreenBuffer,
   offsetInBytes: 0,

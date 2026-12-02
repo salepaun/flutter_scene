@@ -12,6 +12,7 @@ import 'encoded_image.dart';
 import 'mip_upload_web.dart' if (dart.library.io) 'mip_upload_native.dart';
 import 'mipmap.dart';
 import 'mipmap_async.dart';
+import '../gpu_memory.dart';
 
 /// Something a material can sample: it yields the GPU texture to sample for the
 /// current frame and the sampler to bind it with. Implemented by [Texture2D]
@@ -345,7 +346,7 @@ gpu.Texture uploadMipLevels(
     width,
     height,
     mipLevelCount: capped.length,
-  );
+  ).tracked('texture2d');
   uploadLevelsInto(texture, capped);
   return texture;
 }

@@ -12,6 +12,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/skybox.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 // Fullscreen NDC quad (6 vec2s), shared by the face renders and the equirect
 // assembly.
@@ -22,7 +23,7 @@ final gpu.DeviceBuffer _quad = gpu.gpuContext.createDeviceBufferWithCopy(
       -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
     ]),
   ),
-);
+).tracked('sky_bake');
 final gpu.BufferView _quadView = gpu.BufferView(
   _quad,
   offsetInBytes: 0,
@@ -59,7 +60,7 @@ gpu.Texture _hdrRenderTarget(int width, int height) {
     format: gpu.PixelFormat.r16g16b16a16Float,
     enableRenderTargetUsage: true,
     enableShaderReadUsage: true,
-  );
+  ).tracked('sky_bake');
 }
 
 // The cube-seam overscan factor for an [n] x [n] face: the face is rendered
@@ -204,7 +205,7 @@ gpu.Texture _createShTarget() {
     format: gpu.PixelFormat.r16g16b16a16Float,
     enableRenderTargetUsage: true,
     enableShaderReadUsage: true,
-  );
+  ).tracked('sky_bake');
 }
 
 // Projects the equirect radiance onto 9 diffuse-irradiance SH coefficients

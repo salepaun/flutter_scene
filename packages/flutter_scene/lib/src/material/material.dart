@@ -26,6 +26,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/texture/texture2d.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 int _sceneInputsRevision = 0;
 
@@ -80,7 +81,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_whitePlaceholderTexture == null) {
       throw Exception('Failed to create white placeholder texture.');
     }
@@ -109,7 +110,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     texture.overwrite(Uint32List.fromList(<int>[0]).buffer.asByteData());
     _transparentPlaceholderTexture = texture;
     return texture;
@@ -130,7 +131,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_normalPlaceholderTexture == null) {
       throw Exception('Failed to create normal placeholder texture.');
     }
@@ -159,7 +160,7 @@ abstract class Material {
       gpu.StorageMode.hostVisible,
       1,
       1,
-    );
+    ).tracked('material');
     if (_blackPlaceholderTexture == null) {
       throw Exception('Failed to create black placeholder texture.');
     }

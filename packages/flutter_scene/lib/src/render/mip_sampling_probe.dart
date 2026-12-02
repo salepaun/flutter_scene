@@ -11,6 +11,7 @@ import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Whether hand-uploaded mip chains sample correctly on this device, measured
 /// by [probePlatformMipSampling]. Null until the probe runs (or where it does
@@ -76,7 +77,7 @@ final gpu.BufferView _fullscreenQuadView = gpu.BufferView(
         -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
       ]),
     ),
-  ),
+  ).tracked('mip_sampling_probe'),
   offsetInBytes: 0,
   lengthInBytes: 6 * 2 * 4,
 );
@@ -130,7 +131,7 @@ Future<bool> measureMipSampling() async {
     size,
     format: gpu.PixelFormat.r8g8b8a8UNormInt,
     mipLevelCount: 5,
-  );
+  ).tracked('mip_sampling_probe');
   for (var mip = 0; mip < 5; mip++) {
     final mipSize = size >> mip;
     final pixels = Uint8List(mipSize * mipSize * 4);
@@ -151,7 +152,7 @@ Future<bool> measureMipSampling() async {
     format: gpu.PixelFormat.r8g8b8a8UNormInt,
     enableRenderTargetUsage: true,
     enableShaderReadUsage: true,
-  );
+  ).tracked('mip_sampling_probe');
   final vertexShader = baseShaderLibrary['FullscreenVertex']!;
   final fragmentShader = baseShaderLibrary['CopyFragment']!;
   final commandBuffer = gpu.gpuContext.createCommandBuffer();

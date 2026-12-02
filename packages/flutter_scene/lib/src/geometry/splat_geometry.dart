@@ -16,6 +16,7 @@ import 'package:flutter_scene/src/splats/splat_sort_service.dart';
 import 'package:flutter_scene/src/splats/splat_sorter.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// How a crop box filters the splats of a `SplatComponent`.
 /// {@category Gaussian splatting}
@@ -187,10 +188,10 @@ class SplatGeometry extends Geometry {
     final indices = Uint16List.fromList(<int>[0, 1, 2, 2, 1, 3]);
     final vBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(verts),
-    );
+    ).tracked('splat_geometry');
     final iBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(indices),
-    );
+    ).tracked('splat_geometry');
     _quadVertices = gpu.BufferView(
       vBuffer,
       offsetInBytes: 0,
@@ -212,7 +213,7 @@ class SplatGeometry extends Geometry {
     }
     _indexRing[0] = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(identity),
-    );
+    ).tracked('splat_geometry');
     _activeSlot = 0;
   }
 
@@ -273,7 +274,7 @@ class SplatGeometry extends Geometry {
         gpu.gpuContext.createDeviceBuffer(
           gpu.StorageMode.hostVisible,
           splats.count * 4,
-        );
+        ).tracked('splat_geometry');
     buffer.overwrite(bytes);
     _indexRing[slot] = buffer;
     _activeSlot = slot;

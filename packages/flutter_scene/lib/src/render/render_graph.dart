@@ -9,6 +9,7 @@ import 'package:flutter_scene/src/render/render_profile.dart';
 import 'package:flutter_scene/src/texture/texture_registry.dart'
     show gpuTextureBytes;
 import 'package:flutter_scene/src/render/render_stats.dart';
+import '../gpu_memory.dart';
 
 /// A typed scratch store passed between [RenderPass]es within a single
 /// frame.
@@ -288,7 +289,7 @@ class TransientTexturePool {
         format: descriptor.format,
         enableRenderTargetUsage: true,
         enableShaderReadUsage: descriptor.enableShaderReadUsage,
-      );
+      ).tracked('render_graph');
       ring[_frame] = texture;
     }
     return texture;

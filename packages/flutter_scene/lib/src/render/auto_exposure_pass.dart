@@ -11,6 +11,7 @@ import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Render-graph blackboard key for the 1x1 adapted exposure-factor texture
 /// [AutoExposurePass] produces. The resolve pass samples it and multiplies
@@ -80,7 +81,7 @@ class AutoExposureState {
       format: _format,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('auto_exposure_pass');
     if (index == 0) {
       _a = texture;
     } else {
@@ -128,7 +129,7 @@ class AutoExposurePass extends RenderGraphPass {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('auto_exposure_pass');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,

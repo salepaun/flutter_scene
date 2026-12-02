@@ -12,6 +12,7 @@ import 'package:flutter_scene/src/gpu/render_pass_compat.dart';
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// Axes scaled below this fraction of the largest count as flattened and do
 /// not size billboards.
@@ -356,10 +357,10 @@ class BillboardGeometry extends Geometry {
     final indices = Uint16List.fromList(<int>[0, 1, 2, 2, 1, 3]);
     final vBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(verts),
-    );
+    ).tracked('billboard_geometry');
     final iBuffer = gpu.gpuContext.createDeviceBufferWithCopy(
       ByteData.sublistView(indices),
-    );
+    ).tracked('billboard_geometry');
     final quad = (
       vertices: gpu.BufferView(
         vBuffer,

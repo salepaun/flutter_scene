@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_scene/src/node.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
+import 'gpu_memory.dart';
 
 int _getNextPowerOfTwoSize(int x) {
   if (x == 0) {
@@ -114,7 +115,7 @@ base class Skin {
           dimensionSize,
           dimensionSize,
           format: gpu.PixelFormat.r32g32b32a32Float,
-        );
+        ).tracked('skin');
     // 64 bytes per matrix. 4 bytes per pixel.
     final floatCount = dimensionSize * dimensionSize * 4;
     var jointMatrixFloats = _jointMatrixFloats;

@@ -11,6 +11,7 @@ import 'package:flutter_scene/src/render/frame_transients.dart';
 import 'package:flutter_scene/src/gpu/render_pass_compat.dart';
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// A batch of thick, disconnected line segments, each expanded into a
 /// camera-facing quad of a fixed world-space width in the vertex shader and
@@ -64,7 +65,7 @@ class LineSegmentsGeometry extends Geometry {
       final buffer = gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.hostVisible,
         bytes.lengthInBytes,
-      );
+      ).tracked('line_segments_geometry');
       buffer.overwrite(bytes);
       _instances = gpu.BufferView(
         buffer,
@@ -206,7 +207,7 @@ class LineSegmentsGeometry extends Geometry {
     final buffer = gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       vertexBytes.lengthInBytes + indexBytes.lengthInBytes,
-    );
+    ).tracked('line_segments_geometry');
     buffer.overwrite(vertexBytes);
     buffer.overwrite(
       indexBytes,

@@ -24,6 +24,7 @@ import 'package:flutter_scene/src/scene_encoder.dart' show resolvePipeline;
 import 'package:flutter_scene/src/shader_reflection/shader_reflection.dart';
 import 'package:flutter_scene/src/shaders.dart';
 import 'package:flutter_scene/src/render/uniform_slots.dart';
+import '../gpu_memory.dart';
 
 /// The process-wide opt-in for render graph debugging (capture and the
 /// custom-pass blackboard peek). Off by default so shipping apps tree-shake
@@ -849,7 +850,7 @@ class RenderGraphCapturer implements RenderGraphObserver, DrawRecorder {
             -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, //
           ]),
         ),
-      );
+      ).tracked('render_graph_capture');
   static final gpu.BufferView _quadView = gpu.BufferView(
     _quadBuffer,
     offsetInBytes: 0,
@@ -888,7 +889,7 @@ class RenderGraphCapturer implements RenderGraphObserver, DrawRecorder {
       format: source.format,
       enableRenderTargetUsage: true,
       enableShaderReadUsage: true,
-    );
+    ).tracked('render_graph_capture');
     final commandBuffer = gpu.gpuContext.createCommandBuffer();
     final renderPass = commandBuffer.createRenderPass(
       gpu.RenderTarget.singleColor(gpu.ColorAttachment(texture: copy)),

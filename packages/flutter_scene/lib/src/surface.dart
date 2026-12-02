@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
 
 import 'package:flutter_scene/src/render/render_graph.dart';
+import 'gpu_memory.dart';
 
 /// Manages the swapchain color textures a [Scene] composites onto the
 /// Flutter canvas, plus the pools of transient render-graph attachments.
@@ -267,7 +268,7 @@ class _ViewSurface {
           format: format ?? gpu.PixelFormat.r8g8b8a8UNormInt,
           enableRenderTargetUsage: true,
           enableShaderReadUsage: true,
-        ),
+        ).tracked('surface'),
       );
     }
     final result = colors[sized.cursor];

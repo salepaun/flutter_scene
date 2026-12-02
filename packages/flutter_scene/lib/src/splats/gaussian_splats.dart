@@ -5,6 +5,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
 import 'package:flutter_scene/src/splats/splat_codec.dart';
 import 'package:flutter_scene/src/splats/splat_data.dart';
+import '../gpu_memory.dart';
 
 /// A loaded Gaussian splat set, the decoded arrays plus the GPU textures the
 /// splat shaders fetch from.
@@ -170,7 +171,7 @@ class GaussianSplats {
       width,
       height,
       format: gpu.PixelFormat.r32g32b32a32Float,
-    );
+    ).tracked('gaussian_splats');
     texture.overwrite(ByteData.sublistView(texels));
     return texture;
   }

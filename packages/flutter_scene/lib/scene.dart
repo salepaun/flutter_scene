@@ -27,6 +27,14 @@ export 'src/animation.dart' show Animation, AnimationClip, AnimationPlayer;
 
 export 'src/geometry/billboard_geometry.dart'
     show BillboardFacing, BillboardGeometry;
+export 'src/gpu_memory.dart'
+    show
+        GpuMemory,
+        GpuMemoryBuffer,
+        GpuMemoryGroup,
+        GpuMemoryItem,
+        GpuMemoryTexture,
+        GpuResourceKind;
 export 'src/geometry/geometry.dart'
     show Geometry, GeometryBufferArena, SkinnedGeometry, UnskinnedGeometry;
 export 'src/geometry/line_segments_geometry.dart' show LineSegmentsGeometry;

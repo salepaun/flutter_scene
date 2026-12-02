@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_scene/src/gpu/gpu.dart' as gpu;
+import '../gpu_memory.dart';
 // Whether GPU commands execute while passes are encoded (the WebGL2 backend)
 // rather than after submission. Decides the default transients strategy.
 import 'package:flutter_scene/src/render/transients_execution_native.dart'
@@ -269,7 +270,7 @@ class ImmediatePoolTransients implements FrameTransients {
     return gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       length,
-    );
+    ).tracked('frame_transients');
   }
 
   void _onBeforeSubmit(int id) {
@@ -476,7 +477,7 @@ class TransientArena implements FrameTransients {
     final device = gpu.gpuContext.createDeviceBuffer(
       gpu.StorageMode.hostVisible,
       length,
-    );
+    ).tracked('frame_transients');
     return _TransientBlock(device, ByteData(length), length, oversize)
       ..lastUsed = _frame;
   }

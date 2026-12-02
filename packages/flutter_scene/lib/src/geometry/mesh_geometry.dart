@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math.dart';
 import 'package:flutter_scene/src/geometry/geometry.dart';
 import 'package:flutter_scene/src/geometry/interleaved_layout.dart';
 import 'package:flutter_scene/src/geometry/mesh_data.dart';
+import '../gpu_memory.dart';
 
 /// How a [MeshGeometry] manages its GPU buffers over its lifetime.
 /// {@category Geometry}
@@ -703,7 +704,7 @@ class MeshGeometry extends UnskinnedGeometry {
       _indexBuffer = gpu.gpuContext.createDeviceBuffer(
         gpu.StorageMode.hostVisible,
         _indexCapacity * elementBytes,
-      );
+      ).tracked('mesh_geometry');
     }
     final buffer = _indexBuffer!;
     if (packed.bytes.isNotEmpty) {
@@ -948,7 +949,7 @@ class _RingBufferStream {
             (_) => gpu.gpuContext.createDeviceBuffer(
               gpu.StorageMode.hostVisible,
               _capacityVertices * bytesPerVertex,
-            ),
+            ).tracked('mesh_geometry'),
           ),
         );
       // Freshly allocated buffers hold no data, so each is fully stale until
