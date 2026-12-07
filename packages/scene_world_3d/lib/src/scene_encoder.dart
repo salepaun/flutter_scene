@@ -734,17 +734,48 @@ void drawOrRejectPipeline(
   int instanceCount = 1,
   Material? material,
 }) {
+  // A pipeline's first draw builds its backend state (Metal: the pipeline
+  // state object, compiled for the pass's targets) and waits for it on this
+  // thread, so in a sliced warm-up it is build time like the pipeline's own
+  // (a cold launch: 5 to 50 ms a pipeline on macOS). It counts against the
+  // budget, and past the budget a first draw waits for the next slice.
+  final budget = _buildBudget;
+  final firstDraw =
+      budget != null && pipeline != null && _drawnPipelines[pipeline] != true;
+  if (firstDraw && _buildClock.elapsed >= budget) {
+    _deferredBuilds++;
+    return;
+  }
+  final watch =
+      profileRendering && pipeline != null && _drawnPipelines[pipeline] != true
+      ? (Stopwatch()..start())
+      : null;
+  if (firstDraw) _buildClock.start();
   try {
     geometry.draw(pass, instanceCount: instanceCount);
   } on Exception catch (error) {
     if (pipeline == null) rethrow;
     _recordFailedDraw(pipeline, geometry, material, error);
     return;
+  } finally {
+    if (firstDraw) _buildClock.stop();
+  }
+  if (pipeline != null) _drawnPipelines[pipeline] = true;
+  if (watch != null && watch.elapsedMicroseconds >= 2000) {
+    debugPrint(
+      'flutter_scene: a first draw took '
+      '${(watch.elapsedMicroseconds / 1000).toStringAsFixed(1)}ms (its pipeline '
+      'state built) for ${material != null ? fmatSourcePathOf(material) ?? material.runtimeType : '?'} '
+      'on ${geometry.runtimeType}',
+    );
   }
   if (_failingPipelines.isNotEmpty && pipeline != null) {
     _failingPipelines.remove(pipeline);
   }
 }
+
+// Pipelines drawn at least once, so their backend state exists.
+final Expando<bool> _drawnPipelines = Expando('drawn pipelines');
 
 void _recordFailedDraw(
   gpu.RenderPipeline pipeline,

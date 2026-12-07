@@ -2712,8 +2712,11 @@ base class Scene implements SceneGraph {
   /// yields to the event loop before the next, until nothing is left. A slow
   /// device then keeps answering input and animating its loading screen
   /// instead of blocking for the whole compile (Android declares an app
-  /// that ignores input for ten seconds not responding). A single build
-  /// longer than the budget still runs whole.
+  /// that ignores input for ten seconds not responding). A pipeline's first
+  /// draw counts too: the backend builds its pipeline state there (Metal
+  /// compiles it for the pass's targets) and waits for it, which on a cold
+  /// launch is most of what is left once the shaders are compiled. A single
+  /// build longer than the budget still runs whole.
   ///
   /// Lit materials draw with a lean shader while the scene uses none of the
   /// features it leaves out (ambient occlusion, rect area lights, the
