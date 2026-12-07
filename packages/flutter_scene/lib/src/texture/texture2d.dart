@@ -267,14 +267,32 @@ class Texture2D implements TextureSource {
     if (bytes == null) {
       throw Exception('Failed to read RGBA data from image.');
     }
+    // A large image's mip chain is built on a background isolate: in Dart
+    // on the caller it held a glTF load's isolate 70 ms for a 1200x1200
+    // texture (and several times that while shaders compiled beside it).
+    final pixels = bytes.buffer.asUint8List();
+    if (image.width * image.height >= _asyncChainTexels) {
+      return fromPixelsAsync(
+        pixels,
+        image.width,
+        image.height,
+        content: content,
+        sampling: sampling,
+      );
+    }
     return fromPixels(
-      bytes.buffer.asUint8List(),
+      pixels,
       image.width,
       image.height,
       content: content,
       sampling: sampling,
     );
   }
+
+  /// From this many texels a texture made from an image builds its mip chain
+  /// on a background isolate: below it the isolate trip costs more than the
+  /// chain.
+  static const int _asyncChainTexels = 256 * 256;
 
   /// Decodes and uploads an encoded image (PNG, JPEG, and whatever else the
   /// platform reads) from [bytes].
