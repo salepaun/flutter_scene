@@ -3,8 +3,8 @@
 
 import 'dart:typed_data';
 
-import 'package:flutter_scene/src/texture/mipmap.dart';
-import 'package:flutter_scene/src/texture/mipmap_async.dart';
+import 'package:scene_world_3d/src/texture/mipmap.dart';
+import 'package:scene_world_3d/src/texture/mipmap_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Uint8List _pixels(int w, int h, {int alphaAt = -1}) {

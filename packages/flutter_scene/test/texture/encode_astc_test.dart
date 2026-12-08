@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter_scene/src/texture/block/transcode_astc.dart';
-import 'package:flutter_scene/src/texture/block/universal_block.dart';
+import 'package:scene_world_3d/src/texture/block/transcode_astc.dart';
+import 'package:scene_world_3d/src/texture/block/universal_block.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double _psnrRgb(Uint8List a, Uint8List b) {
