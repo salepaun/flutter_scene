@@ -338,7 +338,7 @@ final class ImpellerGpuContext extends GpuContext {
 
   @override
   CommandBuffer createCommandBuffer() =>
-      ImpellerCommandBuffer(raw.createCommandBuffer());
+      ImpellerCommandBuffer(raw.createCommandBuffer(), raw.createCommandBuffer);
 
   @override
   RenderPipeline createRenderPipeline(
@@ -542,17 +542,50 @@ final class ImpellerRenderPipeline extends RenderPipeline {
 
 /// A Flutter GPU command buffer.
 final class ImpellerCommandBuffer extends CommandBuffer {
-  ImpellerCommandBuffer(this.raw);
+  ImpellerCommandBuffer(this._raw, [this._next]);
 
-  final fg.CommandBuffer raw;
+  fg.CommandBuffer _raw;
+
+  /// Makes the native buffer that continues this one (see [_forNext]).
+  final fg.CommandBuffer Function()? _next;
+
+  /// Whether [_raw] holds a render pass, whose encoder stays open until
+  /// submit. A copy is one call and closes its own encoder.
+  bool _passOpen = false;
+
+  /// The native buffer under this one now.
+  fg.CommandBuffer get raw => _raw;
+
+  /// The native buffer the next pass or copy records into; [pass] when it is
+  /// a render pass.
+  ///
+  /// The API here is WebGPU's: a command buffer holds any number of passes,
+  /// recorded one after another. Impeller on Metal (Flutter 3.50) opens a
+  /// pass's encoder when the pass is created and closes it only at submit, so
+  /// a second pass on the same native buffer aborts the process ("A command
+  /// encoder is already encoding to this command buffer"), and so does a
+  /// copy after it. So anything after a render pass goes on a fresh native
+  /// buffer, and the one before is submitted first: one queue, submitted in
+  /// order, so the GPU runs them in the order they were recorded. Copies
+  /// before any pass still share one buffer.
+  fg.CommandBuffer _forNext({required bool pass}) {
+    final next = _next;
+    if (_passOpen && next != null) {
+      _raw.submit();
+      _raw = next();
+      _passOpen = false;
+    }
+    if (pass) _passOpen = true;
+    return _raw;
+  }
 
   @override
-  RenderPass createRenderPass(RenderTarget renderTarget) =>
-      ImpellerRenderPass(raw.createRenderPass(_renderTarget(renderTarget)));
+  RenderPass createRenderPass(RenderTarget renderTarget) => ImpellerRenderPass(
+      _forNext(pass: true).createRenderPass(_renderTarget(renderTarget)));
 
   @override
   void copyBufferToTexture(BufferView source, TextureRegion destination) =>
-      raw.copyBufferToTexture(
+      _forNext(pass: false).copyBufferToTexture(
         _view(source),
         fg.TextureRegion(
           destination.texture.raw,
