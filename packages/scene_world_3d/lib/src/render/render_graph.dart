@@ -749,12 +749,7 @@ class RenderGraph {
       blackboard: observer == null
           ? _blackboard
           : _RecordingBlackboard(_blackboard, observer),
-      // One command buffer for the frame's passes is a WebGPU win. On
-      // Impeller (Flutter 3.50, Metal at least) a Flutter GPU render pass
-      // opens its encoder when it is created and closes it only at submit,
-      // so a second pass on the same buffer aborts the process ("A command
-      // encoder is already encoding to this command buffer").
-      batchCommandBuffers: kIsWeb && observer == null,
+      batchCommandBuffers: observer == null,
     );
     final timeline = RenderStats.timelineEvents;
     final stopwatch = Stopwatch();
