@@ -492,6 +492,19 @@ Future<void> _buildMaterials({
     );
     stampBuffer.write(' $name=$hash');
   }
+  // The consumer's include roots are inputs as much as the framework's: a
+  // material that includes a shared .glsl from one of them must recompile
+  // when that file changes. Without these the hook reran on the edit (the
+  // file is a declared dependency) but the stamp still matched, so the stale
+  // bundle shipped.
+  for (final (index, root) in includeDirectories.indexed) {
+    stampBuffer.write(' include$index=$root');
+    for (final file in includeDirectoryFiles(root)) {
+      final hash = sourceFingerprint(file, strict: options.strictHashing);
+      final relative = file.path.substring(Directory.fromUri(root).path.length);
+      stampBuffer.write(' include$index/$relative=$hash');
+    }
+  }
   // An engine change to how materials compile rebuilds them even when no
   // material or shader file changed.
   stampBuffer.write(' compiler=${materialCompilerFingerprint()}');
@@ -1038,16 +1051,34 @@ void _registerOutputs({
   // The consumer's own include roots: a shared .glsl a material includes from
   // one of them is as much an input as the framework's, and editing it must
   // rebuild the bundle (it did not, so a Flutter material kept the old text
-  // of a shader every other renderer had moved on from). Direct children
-  // only, like the framework list; transitive includes are the same gap.
+  // of a shader every other renderer had moved on from). Every includable
+  // file below each root, the same set the build stamp hashes, so a file in
+  // a subfolder (`#include <turf/detail.glsl>`) counts too.
   for (final root in includeDirectories) {
-    final dir = Directory.fromUri(root);
-    if (!dir.existsSync()) continue;
+    if (!Directory.fromUri(root).existsSync()) continue;
     buildOutput.dependencies.add(root);
-    for (final file in dir.listSync(followLinks: false).whereType<File>()) {
-      if (file.path.endsWith('.glsl') || file.path.endsWith('.inl')) {
-        buildOutput.dependencies.add(file.uri);
-      }
-    }
+    buildOutput.dependencies.addAll(
+      includeDirectoryFiles(root).map((file) => file.uri),
+    );
   }
+}
+
+/// File extensions a shader `#include` from a consumer include root can name.
+const _includableExtensions = {'.glsl', '.inl', '.h'};
+
+/// Every includable file below the include root [root], recursively, sorted
+/// by path so the build stamp is stable. Empty when [root] does not exist.
+///
+/// These are the files `buildMaterials` hashes into its freshness stamp and
+/// declares as hook dependencies.
+List<File> includeDirectoryFiles(Uri root) {
+  final dir = Directory.fromUri(root);
+  if (!dir.existsSync()) return const [];
+  final files = [
+    for (final entity in dir.listSync(recursive: true))
+      if (entity is File &&
+          _includableExtensions.any((ext) => entity.path.endsWith(ext)))
+        entity,
+  ]..sort((a, b) => a.path.compareTo(b.path));
+  return files;
 }
