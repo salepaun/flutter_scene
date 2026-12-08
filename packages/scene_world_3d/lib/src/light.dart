@@ -240,8 +240,12 @@ class HemisphereLight {
 /// shared engine library, while flutter_scene keeps the render pass, the atlas
 /// and the filter. Each [ShadowCascade.lightSpaceMatrix] must map world space
 /// to this backend's clip space (depth 0..1) and is used both to render the
-/// cascade's tile and to sample it. The light's other shadow fields keep their
-/// meaning and units: [DirectionalLight.shadowMapResolution] is the tile size,
+/// cascade's tile and to sample it. Its upper 3x3 must have the sign of
+/// [DirectionalLight.cascadeClipHandedness]: with the other sign every
+/// caster's winding flips and [DirectionalLight.shadowCasterFaces] records the
+/// opposite faces (negating the x row fixes it and is invisible, since the
+/// tile is rendered and sampled through the same matrix). The light's other
+/// shadow fields keep their meaning and units: [DirectionalLight.shadowMapResolution] is the tile size,
 /// [DirectionalLight.shadowDepthBias] is converted to clip depth as
 /// `bias / (7 * boxSize)` per cascade, [DirectionalLight.shadowSoftness] and
 /// [DirectionalLight.shadowFadeRange] to tile UV as `value / boxSize`, and
@@ -726,6 +730,19 @@ class DirectionalLight {
   // must match: (12 + 2) / 2 = 7.
   static const double _casterReachRadii = 12.0;
   static const double _forwardMarginRadii = 2.0;
+
+  /// The sign (1 or -1) of the determinant of the upper 3x3 of the matrices
+  /// this light renders its cascades with: the handedness of its light clip
+  /// space. A [ShadowCascadeProvider]'s matrices must have the same sign.
+  /// (It changed with the world's handedness in 0.25.)
+  double get cascadeClipHandedness {
+    final m = _cascadeLightSpaceMatrix(
+      Vector3(0.3, -0.8, 0.5).normalized(),
+      Vector3.zero(),
+      1,
+    );
+    return m.getRotation().determinant() < 0 ? -1.0 : 1.0;
+  }
 
   /// The world -> light-clip matrix for a cascade covering the sphere
   /// ([center], [radius]); see [_cascadeLightSpaceMatrix]. The shadow cache
