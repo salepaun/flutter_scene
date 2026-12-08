@@ -263,6 +263,77 @@ void main() {
     );
   });
 
+  test('receive_shadows: false compiles the shadow lookups out', () async {
+    final impellerc = await findImpellerC();
+    final temp = Directory.systemTemp.createTempSync('no_receive');
+    try {
+      final compiled = compileFmat(
+        _hooked.replaceFirst(
+          'shading_model: lit,',
+          'shading_model: lit,\n  receive_shadows: false,',
+        ),
+        fileName: 'no_receive.fmat',
+      );
+      expect(compiled.material.receiveShadows, isFalse);
+      expect(buildSidecar(compiled.material)['receive_shadows'], isFalse);
+      final variants = emitFragmentShaderVariants(
+        compiled,
+        generateShadowVariant: false,
+      );
+      final full = emitFragmentShaderVariants(
+        compileFmat(_hooked, fileName: 'hooked.fmat'),
+        generateShadowVariant: false,
+      );
+      for (final variant in variants.entries) {
+        expect(variant.value, contains('#define FLUTTER_SCENE_SKIP_SHADOWS'));
+        // The sun still shades it.
+        expect(
+          variant.value,
+          isNot(contains('#define FLUTTER_SCENE_NO_DIRECTIONAL_LIGHT')),
+        );
+        await _compile(
+          impellerc,
+          temp,
+          '${variant.key}_gles',
+          variant.value,
+          '--opengl-es',
+        );
+        await _compile(
+          impellerc,
+          temp,
+          '${variant.key}_full_gles',
+          full[variant.key]!,
+          '--opengl-es',
+        );
+        final trimmed = File.fromUri(
+          temp.uri.resolve('${variant.key}_gles.out'),
+        ).readAsStringSync();
+        final untrimmed = File.fromUri(
+          temp.uri.resolve('${variant.key}_full_gles.out'),
+        ).readAsStringSync();
+        expect(untrimmed, contains('shadow_map'));
+        expect(trimmed, isNot(contains('shadow_map')));
+      }
+    } finally {
+      temp.deleteSync(recursive: true);
+    }
+  });
+
+  test('receive_shadows: false requires a lit material', () {
+    expect(
+      () => compileFmat(
+        _hooked
+            .replaceFirst('shading_model: lit,', 'shading_model: unlit,')
+            .replaceFirst(
+              'name: "Hooked",',
+              'name: "Hooked",\n  receive_shadows: false,',
+            ),
+        fileName: 'bad.fmat',
+      ),
+      throwsA(isA<FmatException>()),
+    );
+  });
+
   test('hooked lit variants compile on every backend', () async {
     final impellerc = await findImpellerC();
     final temp = Directory.systemTemp.createTempSync('lighting_hooks');

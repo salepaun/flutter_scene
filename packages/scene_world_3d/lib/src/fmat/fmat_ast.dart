@@ -363,6 +363,7 @@ class FmatMaterial {
     this.engineInputs = const [],
     this.sceneColorReach,
     this.environmentLighting = true,
+    this.receiveShadows = true,
     this.directionalLight = true,
     this.alphaToCoverage = false,
     this.alphaHash = false,
@@ -380,6 +381,15 @@ class FmatMaterial {
   /// environment, BRDF LUT, SH, and SSAO samplers; the material then supplies
   /// its indirect light itself through `Composite()`.
   final bool environmentLighting;
+
+  /// Whether a lit material samples the shadow atlas (`receive_shadows:`,
+  /// default true). False compiles the shadow lookups out of every entry
+  /// (`FLUTTER_SCENE_SKIP_SHADOWS`) and leaves the atlas unbound, while the
+  /// directional light itself still shades the surface. For a large surface
+  /// whose shadows come some cheaper way (baked, or drawn over it by a
+  /// shadow catcher only where casters are), on a GPU where the per-pixel
+  /// cascade walk is the bulk of its cost.
+  final bool receiveShadows;
 
   /// Whether a lit material receives the scene's directional light
   /// (`directional_light:`, default true). False compiles out the light, its

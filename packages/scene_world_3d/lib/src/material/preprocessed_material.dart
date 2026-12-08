@@ -62,6 +62,7 @@ class PreprocessedMaterial extends Material implements HotReloadableFmat {
        _depthCompare = _parseDepthCompare(metadata['depth_test']),
        _sceneInputs = _parseSceneInputs(metadata['engine_inputs']),
        _environmentLighting = metadata['environment_lighting'] != false,
+       _receivesShadows = metadata['receive_shadows'] != false,
        _instanceAttributes = InstanceAttributeSchema.fromMetadata(metadata),
        _vertexAttributes = VertexAttributeSchema.fromMetadata(metadata),
        _vertexNeedsFullAttributes =
@@ -165,6 +166,10 @@ class PreprocessedMaterial extends Material implements HotReloadableFmat {
   bool _writesDepthOverride;
   bool _depthOverrideFallback;
   bool _warnedDepthOverrideFallback = false;
+
+  // False when the material's entries are compiled without the shadow lookups
+  // (`receive_shadows: false`), so the atlas is neither selected nor bound.
+  bool _receivesShadows;
   bool _usesPlanarReflection;
   double? _sceneColorReach;
   double _reflectionRoughnessFactor = 1.0;
@@ -476,7 +481,7 @@ class PreprocessedMaterial extends Material implements HotReloadableFmat {
 
   @override
   gpu.Shader fragmentShaderForLighting(Lighting lighting) {
-    final shadow = lighting.shadowMap != null;
+    final shadow = lighting.shadowMap != null && _receivesShadows;
     final text = lighting.drawsTextGlyphs ? _textShader : null;
     if (text != null) {
       if (usesRadianceCubeVariant(lighting)) {
@@ -734,6 +739,7 @@ class PreprocessedMaterial extends Material implements HotReloadableFmat {
     _sceneInputs = _parseSceneInputs(metadata['engine_inputs']);
     _rebuildEffectiveSceneInputs();
     _environmentLighting = metadata['environment_lighting'] != false;
+    _receivesShadows = metadata['receive_shadows'] != false;
     // A reloaded declaration is a new schema object, which invalidates the
     // widened vertex layouts and instance buffers keyed on the old one.
     _instanceAttributes = InstanceAttributeSchema.fromMetadata(metadata);
@@ -838,7 +844,7 @@ class PreprocessedMaterial extends Material implements HotReloadableFmat {
               _environmentLighting &&
               !_sceneInputs.contains(RenderInput.filteredSceneColor),
           bindEnvironment: _environmentLighting,
-          bindShadows: lighting.shadowMap != null,
+          bindShadows: lighting.shadowMap != null && _receivesShadows,
           bindDiffuseSh: !lightmap,
           cubeShader: usesRadianceCubeVariant(lighting),
         );

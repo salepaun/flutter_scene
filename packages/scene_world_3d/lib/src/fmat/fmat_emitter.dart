@@ -508,6 +508,9 @@ String emitFragmentGlsl(
   if (!material.environmentLighting) {
     sb.writeln('#define FLUTTER_SCENE_CUSTOM_AMBIENT');
   }
+  if (!material.receiveShadows) {
+    sb.writeln('#define FLUTTER_SCENE_SKIP_SHADOWS');
+  }
   if (!material.directionalLight) {
     sb.writeln('#define FLUTTER_SCENE_NO_DIRECTIONAL_LIGHT');
   }
@@ -1548,6 +1551,7 @@ Map<String, Object?> buildSidecar(FmatMaterial material) {
     if (material.useEnvironment) 'use_environment': true,
     'shading_model': material.shadingModel.name,
     if (!material.environmentLighting) 'environment_lighting': false,
+    if (!material.receiveShadows) 'receive_shadows': false,
     if (material.alphaToCoverage) 'alpha_to_coverage': true,
     if (material.alphaHash) 'alpha_hash': true,
     if (material.writesDepthOverride) 'writes_depth_override': true,

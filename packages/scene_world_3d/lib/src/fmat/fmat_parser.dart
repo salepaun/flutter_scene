@@ -579,6 +579,7 @@ FmatMaterial _build(
     'engine_inputs',
     'scene_color_reach',
     'environment_lighting',
+    'receive_shadows',
     'directional_light',
     'alpha_to_coverage',
     'alpha_hash',
@@ -660,6 +661,24 @@ FmatMaterial _build(
     throw FmatException(
       '`environment_lighting: false` is only supported with '
       '`shading_model: lit`.',
+      fileName: fileName,
+    );
+  }
+
+  final receiveShadowsValue = tree['receive_shadows'];
+  if (receiveShadowsValue != null && receiveShadowsValue is! bool) {
+    throw FmatException(
+      '`receive_shadows` must be a boolean.',
+      fileName: fileName,
+    );
+  }
+  final receiveShadows = receiveShadowsValue as bool? ?? true;
+  if (!receiveShadows &&
+      shadingModel != FmatShadingModel.lit &&
+      shadingModel != FmatShadingModel.physical) {
+    throw FmatException(
+      '`receive_shadows: false` is only supported with a lit or physical '
+      '`shading_model`.',
       fileName: fileName,
     );
   }
@@ -1103,6 +1122,7 @@ FmatMaterial _build(
     engineInputs: engineInputs,
     sceneColorReach: sceneColorReach,
     environmentLighting: environmentLighting,
+    receiveShadows: receiveShadows,
     directionalLight: directionalLight,
     alphaToCoverage: alphaToCoverage,
     alphaHash: alphaHash,
